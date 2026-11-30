@@ -80,20 +80,19 @@ def realitykit_occlusion_mat(name="Mask"):
 }}
 '''
 
-def mask_xform(name,slab,trim=None,offset=0.0,button=None,keyframed=False):
-    # Prebaked local animation eliminates xformTarget world-space lookup.
-    # Only the right mask is animated; the full LUX geometry never changes.
-    samples = (f'    double3 xformOp:translate.timeSamples = {{1: {triple((offset,0,0))}, '
-               f'19: {triple((offset+SHIFT,0,0))}}}\n') if keyframed else ''
-    group=f'''def Xform "{name}"
+def mask_xform(name, slab, trim, button, offset, axis, shift):
+    """An independently animated local edge, never a transform of the AR anchor."""
+    start = list(offset)
+    end = start.copy()
+    end[axis] += shift
+    pos_a, pos_b = triple(start), triple(end)
+    group = f'''def Xform "{name}"
 {{
-    double3 xformOp:translate = {triple((offset,0,0))}
-{samples}    uniform token[] xformOpOrder = ["xformOp:translate"]
+    double3 xformOp:translate = {pos_a}
+    double3 xformOp:translate.timeSamples = {{1: {pos_a}, 19: {pos_b}}}
+    uniform token[] xformOpOrder = ["xformOp:translate"]
 '''
-    group+=slab
-    if trim:group+=trim
-    if button:group+=button
-    return group+"}\n"
+    return group + slab + trim + button + "}\n"
 
 def scene_usd(original,visible_right):
     mesh = clipped_mesh("FullOriginalGLB",original,FULL,"Wood")
@@ -125,45 +124,68 @@ def Xform "LUXRealLap" (
  }}
  def Xform "Masks" {{
 '''
-    # Four depth-only occlusion volumes surround the starting window.
-    # No duplicated sections, no texture adjustments, no visible grey.
-    a+=mask_xform("Left",slab_mesh("Matte",-6.0,-.8,-3.1,3.1))
-    a+=mask_xform("Upper",slab_mesh("Matte",-6,6,.55,3.1))
-    a+=mask_xform("Lower",slab_mesh("Matte",-6,6,-3.1,-.55))
-    # One animated right-edge group, containing its mask, trim and touch target.
-    # The keyframes change only the LOCAL X of this group, never the anchor or
-    # original Heartwood model. Using keyframes avoids the previous scene-space
-    # TransformAction that made the AR object jump toward the camera.
-    right=slab_mesh("Matte",0,6.3,-3.1,3.1)
-    trim=slab_mesh("EdgeTrim",-.025,.0,-.55,.55,.69,"Trim")
-    button=cube("Handle",(-.11,.47,0),(.26,.13,.28),(.99,.97,.9))
-    a+=mask_xform("Right",right,trim,offset=x,button=button,keyframed=True)
-    a+='}\n'
-    # Close the default prim first: Apple's official tap example declares
-    # Preliminary_Behavior at the USD scene ROOT, not inside the model prim.
-    a += '}\n'
-    # A short tap starts the RIGHT GROUP's own baked local translation clip.
-    # Do not use TransformAction/xformTarget: on device it jumped the whole
-    # Quick Look asset toward the camera. A long press is also Quick Look's
-    # built-in move-object gesture and should NOT be used as an edge drag.
-    a+=f'''def Preliminary_Behavior "TapMoveRightMask"
- {{
-   rel triggers = [<Tap>]
-   rel actions = [<Move>]
-   def Preliminary_Trigger "Tap"
-   {{
-      uniform token info:id = "TapGesture"
-      rel affectedObjects = [<{B}/Masks/Right/Handle>]
-   }}
-   def Preliminary_Action "Move"
-   {{
-      uniform token info:id = "StartAnimation"
-      rel affectedObjects = [<{B}/Masks/Right>]
-      double start = 0
-      double duration = 0.6
-      double animationSpeed = 1
-   }}
- }}
+    # Four independent local mask translations. Other content stays absolutely
+    # fixed. Axis 0 = wall X, axis 2 = wall Z (vertical).
+    # Each handle is mounted just in front of its invisible depth-only mask.
+    a += mask_xform(
+        "Left",
+        slab_mesh("Matte", -5.2, 0, -3.1, 3.1),
+        slab_mesh("EdgeTrim", 0, .025, -.55, .55, .69, "Trim"),
+        cube("Handle", (.13, .47, 0), (.26, .13, .28), (.95, .95, .91)),
+        (-.80, 0, 0), 0, -.60
+    )
+    a += mask_xform(
+        "Right",
+        slab_mesh("Matte", 0, 6.3, -3.1, 3.1),
+        slab_mesh("EdgeTrim", -.025, 0, -.55, .55, .69, "Trim"),
+        cube("Handle", (-.13, .47, 0), (.26, .13, .28), (.95, .95, .91)),
+        (x, 0, 0), 0, .60
+    )
+    a += mask_xform(
+        "Upper",
+        slab_mesh("Matte", -6, 6, 0, 2.55),
+        slab_mesh("EdgeTrim", -.8, .8, -.025, 0, .69, "Trim"),
+        cube("Handle", (0, .47, -.13), (.28, .13, .26), (.95, .95, .91)),
+        (0, 0, .55), 2, .30
+    )
+    a += mask_xform(
+        "Lower",
+        slab_mesh("Matte", -6, 6, -2.55, 0),
+        slab_mesh("EdgeTrim", -.8, .8, 0, .025, .69, "Trim"),
+        cube("Handle", (0, .47, .13), (.28, .13, .26), (.95, .95, .91)),
+        (0, 0, -.55), 2, -.30
+    )
+    a += '}\n' # Masks
+    a += '}\n' # LUXRealLap; behaviors are scene-root prims
+    # A separate Apple TapGestureTrigger / StartAnimationAction for each edge.
+    # Emphasize gives observable button feedback when taps register, independent
+    # of whether the mask animation plays in Quick Look on this device.
+    for side in ("Left", "Right", "Upper", "Lower"):
+        a += f'''def Preliminary_Behavior "TapExpand{side}"
+{{
+    rel triggers = [<Tap>]
+    rel actions = [<Animate>, <Feedback>]
+    def Preliminary_Trigger "Tap"
+    {{
+        uniform token info:id = "TapGesture"
+        rel affectedObjects = [<{B}/Masks/{side}/Handle>]
+    }}
+    def Preliminary_Action "Animate"
+    {{
+        uniform token info:id = "StartAnimation"
+        rel affectedObjects = [<{B}/Masks/{side}>]
+        uniform double start = 0
+        uniform double duration = 0.6
+        uniform double animationSpeed = 1
+    }}
+    def Preliminary_Action "Feedback"
+    {{
+        uniform token info:id = "Emphasize"
+        rel affectedObjects = [<{B}/Masks/{side}/Handle>]
+        uniform token motionType = "bounce"
+        uniform double duration = 0.25
+    }}
+}}
 '''
     return a
 
@@ -172,16 +194,16 @@ def main():
     for i,x in enumerate(START_WIDTH):
         usda=scene_usd(original,x)
         assert usda.count("def Mesh")==1 # one complete original mesh; blockers are closed USD Cubes
-        assert usda.count("def Cube")>=6
+        assert usda.count("def Cube")>=8
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-        assert 'uniform token info:id = "StartAnimation"' in usda
-        assert 'double3 xformOp:translate.timeSamples' in usda
+        assert usda.count('uniform token info:id = "StartAnimation"') == 4
+        assert usda.count('double3 xformOp:translate.timeSamples') == 4
         assert 'xformTarget' not in usda
-        assert 'uniform token info:id = "TapGesture"' in usda
+        assert usda.count('uniform token info:id = "TapGesture"') == 4
         assert 'autoPlay = false' in usda
-        assert f'rel affectedObjects = [<{B}/Masks/Right>]' in usda
+        assert all(f'rel affectedObjects = [<{B}/Masks/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
