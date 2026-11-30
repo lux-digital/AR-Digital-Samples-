@@ -54,7 +54,11 @@ jobs:
                   mask=stage.GetPrimAtPath('/LUXRealLap/Masks/'+side)
                   assert mask.IsValid()
                   assert stage.GetPrimAtPath(str(mask.GetPath())+'/Matte').IsValid()
-                  assert stage.GetPrimAtPath(str(mask.GetPath())+'/Handle').IsValid()
+                  assert not stage.GetPrimAtPath(str(mask.GetPath())+'/Handle').IsValid()
+                  button=stage.GetPrimAtPath('/LUXRealLap/EdgeControls/'+side)
+                  assert button.IsValid() and button.GetTypeName()=='Cube'
+                  assert button.GetAttribute('xformOp:translate').Get()[1]>0.9
+                  assert button.GetAttribute('xformOp:translate').GetTimeSamples()==[]
                   assert str(stage.GetPrimAtPath(str(mask.GetPath())+'/Matte').GetRelationship('material:binding').GetTargets()[0]) == '/LUXRealLap/Materials/Mask'
                   attr=mask.GetAttribute('xformOp:translate')
                   assert attr.GetTimeSamples() == [1.0,19.0]
@@ -67,11 +71,14 @@ jobs:
                   action=stage.GetPrimAtPath(behavior+'/Animate')
                   feedback=stage.GetPrimAtPath(behavior+'/Feedback')
                   assert trigger.GetAttribute('info:id').Get() == 'TapGesture'
+                  behavior_prim=stage.GetPrimAtPath(behavior)
+                  action_targets=behavior_prim.GetRelationship('actions').GetTargets()
+                  assert action_targets == [feedback.GetPath(),action.GetPath()]
                   assert action.GetAttribute('info:id').Get() == 'StartAnimation'
                   assert feedback.GetAttribute('info:id').Get() == 'Emphasize'
-                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath().AppendChild('Handle')]
+                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [button.GetPath()]
                   assert action.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath()]
-                  assert feedback.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath().AppendChild('Handle')]
+                  assert feedback.GetRelationship('affectedObjects').GetTargets() == [button.GetPath()]
               tap_proof=stage.GetPrimAtPath('/LUXRealLap/TapProof/TouchCube')
               proof_trigger=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Tap')
               proof_action=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Bounce')
@@ -84,7 +91,7 @@ jobs:
               assert 'autoPlay = false' in stage.GetRootLayer().ExportToString()
               assert not stage.GetPrimAtPath('/LUXRealLap').GetAttribute('xformOp:translate')
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED original LUX mesh + depth shader + four independent tap-trigger masks:',f)
+              print('PASSED separate static white controls + bounce-first actions + four masked animations:',f)
           PY
       - name: Commit static USDZ assets
         run: |
