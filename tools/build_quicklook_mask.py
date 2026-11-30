@@ -63,6 +63,44 @@ def plain_mat(name,rgb,opacity=1.0):
 }}
 '''
 
+def triangle_glyph(name, points):
+    """Small white double-triangle glyph matching the original web resize control."""
+    pts=", ".join(triple(p) for p in points)
+    return f'''def Mesh "{name}"
+{{
+    uniform token subdivisionScheme = "none"
+    uniform bool doubleSided = true
+    int[] faceVertexCounts = [3]
+    int[] faceVertexIndices = [0,1,2]
+    point3f[] points = [{pts}]
+    rel material:binding = <{B}/Materials/HandleGlyph>
+}}
+'''
+
+def resize_control(side,pos):
+    """Rounded dark puck + original-style outward double triangle glyph."""
+    if side in ("Left","Right"):
+        a=[(-.052,.030,0),(-.010,.030,.036),(-.010,.030,-.036)]
+        b=[(.052,.030,0),(.010,.030,-.036),(.010,.030,.036)]
+    else:
+        a=[(0,.030,.052),(-.036,.030,.010),(.036,.030,.010)]
+        b=[(0,.030,-.052),(.036,.030,-.010),(-.036,.030,-.010)]
+    return f'''def Xform "{side}"
+{{
+    double3 xformOp:translate = {triple(pos)}
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    def Sphere "Base"
+    {{
+        double radius = 1
+        double3 xformOp:scale = (0.082, 0.026, 0.082)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+        rel material:binding = <{B}/Materials/HandleBase>
+    }}
+{triangle_glyph("GlyphA",a)}
+{triangle_glyph("GlyphB",b)}
+}}
+'''
+
 def realitykit_occlusion_mat(name="Mask"):
     """Apple RealityKit occlusion shader used by Needle Engine USDZ Exporter.
 
@@ -109,7 +147,8 @@ def Xform "LUXRealLap" (
 {material("Wood","wood.jpg",.81)}
 {material("Trim","trim.jpg",.65)}
 {realitykit_occlusion_mat()}
-{plain_mat("Handle",(.97,.97,.93))}
+{plain_mat("HandleBase",(.055,.055,.055))}
+{plain_mat("HandleGlyph",(.98,.98,.98))}
  }}
  def Xform "OriginalProduct" {{
  {mesh}
@@ -122,38 +161,39 @@ def Xform "LUXRealLap" (
     a += mask_xform(
         "Left",
         slab_mesh("Matte", -5.2, 0, -3.1, 3.1),
-        slab_mesh("EdgeTrim", 0, .025, -.55, .55, .69, "Trim"),
+        slab_mesh("EdgeTrim", 0, .0254, -.55, .55, .0254, "Trim"),
         (-.80, 0, 0), 0, -.60
     )
     a += mask_xform(
         "Right",
         slab_mesh("Matte", 0, 6.3, -3.1, 3.1),
-        slab_mesh("EdgeTrim", -.025, 0, -.55, .55, .69, "Trim"),
+        slab_mesh("EdgeTrim", -.0254, 0, -.55, .55, .0254, "Trim"),
         (x, 0, 0), 0, .60
     )
     a += mask_xform(
         "Upper",
         slab_mesh("Matte", -6, 6, 0, 2.55),
-        slab_mesh("EdgeTrim", -.8, .8, -.025, 0, .69, "Trim"),
+        slab_mesh("EdgeTrim", -.8, .8, -.0254, 0, .0254, "Trim"),
         (0, 0, .55), 2, .30
     )
     a += mask_xform(
         "Lower",
         slab_mesh("Matte", -6, 6, -2.55, 0),
-        slab_mesh("EdgeTrim", -.8, .8, 0, .025, .69, "Trim"),
+        slab_mesh("EdgeTrim", -.8, .8, 0, .0254, .0254, "Trim"),
         (0, 0, -.55), 2, -.30
     )
     a += '}\n' # Masks
-    # Static edge control buttons in front of ALL occlusion volumes.
-    # Unlike the prior four, these are NOT children of animated Xforms.
+    # Boss-demo controls: rounded dark puck with the same outward double-
+    # triangle visual language as the original web resize handles.
+    # They sit just in front of the occlusion volumes instead of floating far out.
     a += 'def Xform "EdgeControls" {\n'
     for side, pos in (
-        ("Left", (-.80, 1.05, 0)),
-        ("Right", (x, 1.05, 0)),
-        ("Upper", (0, 1.05, .55)),
-        ("Lower", (0, 1.05, -.55)),
+        ("Left", (-.80, .38, 0)),
+        ("Right", (x, .38, 0)),
+        ("Upper", (0, .38, .55)),
+        ("Lower", (0, .38, -.55)),
     ):
-        a += cube(side, pos, (.32, .18, .32), (.97, .97, .93))
+        a += resize_control(side,pos)
     a += '}\n'
     # Relative transform targets: each tap shifts one edge and its visible
     # control together. These are pure local deltas, never world/anchor poses.
@@ -181,33 +221,7 @@ def Xform "LUXRealLap" (
     }
 }
 '''
-    # Keep all interactive behaviors INSIDE the USDZ default prim. Previous
-    # builds placed them beside the default prim and could load the animations
-    # while failing to register ANY Quick Look tap behavior.
-    a += 'def Xform "TapProof" {\n'
-    a += cube("TouchCube", (0, .85, .19), (.29, .15, .29), (.12, .95, .22))
-    a += '}\n'
-    # Unambiguous tap-only verification: one large, unobstructed green cube
-    # bounces on tap independently of the four masked animations.
-    a += f'''def Preliminary_Behavior "TapProofBehavior"
-{{
-    rel triggers = [<Tap>]
-    rel actions = [<Bounce>]
-    def Preliminary_Trigger "Tap"
-    {{
-        uniform token info:id = "TapGesture"
-        rel affectedObjects = [<{B}/TapProof/TouchCube>]
-    }}
-    def Preliminary_Action "Bounce"
-    {{
-        uniform token info:id = "Emphasize"
-        uniform token motionType = "bounce"
-        uniform token style = "basic"
-        uniform double duration = 0.35
-        rel affectedObjects = [<{B}/TapProof/TouchCube>]
-    }}
-}}
-'''
+    # Interactive behaviors remain inside the USDZ default prim.
     # The meaningful control: tap the white button -> move the corresponding
     # invisible mask AND the button by the same relative delta. Repeated taps
     # continue stepping the boundary outward. The original LUX mesh and the
@@ -220,7 +234,7 @@ def Xform "LUXRealLap" (
     def Preliminary_Trigger "Tap"
     {{
         uniform token info:id = "TapGesture"
-        rel affectedObjects = [<{B}/EdgeControls/{side}>]
+        rel affectedObjects = [<{B}/EdgeControls/{side}/Base>, <{B}/EdgeControls/{side}/GlyphA>, <{B}/EdgeControls/{side}/GlyphB>]
     }}
     def Preliminary_Action "Resize"
     {{
@@ -240,17 +254,19 @@ def main():
     original=load_original()
     for i,x in enumerate(START_WIDTH):
         usda=scene_usd(original,x)
-        assert usda.count("def Mesh")==1 # one complete original mesh; blockers are closed USD Cubes
-        assert usda.count("def Cube")>=9
+        assert usda.count("def Mesh")==9 # original mesh + 8 glyph triangles
+        assert usda.count("def Cube")>=8
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-        assert usda.count('uniform token info:id = "TapGesture"') == 5
+        assert usda.count('uniform token info:id = "TapGesture"') == 4
         assert usda.count('uniform token info:id = "Transform"') == 4
         assert usda.count('uniform token type = "relative"') == 4
         assert 'xformOp:translate.timeSamples' not in usda
         assert 'startTimeCode' not in usda
         assert 'def Xform "EdgeControls"' in usda
+        assert 'TapProof' not in usda
+        assert '0.0254' in usda
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
