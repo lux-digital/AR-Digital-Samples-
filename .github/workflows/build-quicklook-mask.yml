@@ -67,7 +67,7 @@ jobs:
               old_offset = old_ops[0].Get()
               new_offset = new_ops[0].Get()
               assert abs((new_offset[0]-old_offset[0])-0.6) < 0.000001
-              assert new_offset[1:] == old_offset[1:] == (0.0,0.0)
+              assert all(abs(new_offset[j]) < 0.000001 and abs(old_offset[j]) < 0.000001 for j in (1,2))
               # The original LUX mesh cannot be a target/descendant of this action.
               original = stage.GetPrimAtPath('/LUXRealLap/OriginalProduct/FullOriginalGLB')
               assert original.IsValid()
