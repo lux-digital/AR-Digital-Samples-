@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111715"><title>LUX | Moving Mask AR Test</title>
+<meta name="theme-color" content="#111715"><title>LUX | Quick Look Occlusion Test</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101613;color:#f1f4f0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{max-width:660px;padding:24px 18px 46px;margin:auto}
@@ -24,12 +24,12 @@ label{display:block;font-size:12px;font-weight:750;margin-top:22px;margin-bottom
 small.note{display:block;color:#b8c4b9;margin-top:17px;font-size:11px;line-height:1.65}
 hr{border:0;border-top:1px solid #364038;margin:22px 0}
 </style></head><body><main>
-<header><img src="./LUX%20Logo%20white.png" alt="LUX"><small>APPLE NATIVE AR · MASK TEST</small></header>
-<h1>One full LUX model.<br>Moving mask.</h1>
-<p>The <strong>entire original V-Groove/Lap GLB</strong> stays at one fixed scale. The test covers the outside area using <strong>solid grey blockers visible from both sides</strong>. No extension strips, texture resizing or duplicated profiles.</p>
+<header><img src="./LUX%20Logo%20white.png" alt="LUX"><small>QUICK LOOK · REAL OCCLUSION MATERIAL</small></header>
+<h1>One full LUX model.<br>Invisible mask.</h1>
+<p>The <strong>entire original V-Groove/Lap GLB</strong> stays at one fixed scale. This version uses a <strong>RealityKit depth-only occlusion shader</strong> on four surrounding masking volumes. The grey objects from the last test have been removed. No extension strips, texture resizing or duplicated profiles.</p>
 <div class="sample"></div>
 <small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>Test 1 — Control inside AR:</strong> Open AR and tap the white cube at the right edge. It now uses Apple’s corrected <strong>Transform</strong> action to move the right grey blocker 60 cm outward, exposing the same full-size model. The button should also flip when tapped.</div>
+<div class="step"><strong>Test 1 — Control inside AR:</strong> Open AR and tap the white cube at the right edge. Tap the white cube on the right edge to test moving the invisible mask 60 cm. The tap trigger is now authored explicitly for Quick Look, not with our previous missing schema inheritance. Movement must still be confirmed on your iPhone.</div>
 <label>Test 2 — On-screen controls and AR banner</label>
 <div id="choices" role="group" aria-label="Preview different reveal positions">
 <button data-step="0" aria-pressed="true">START<br>0 cm</button>
@@ -40,11 +40,11 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
   <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
 </div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=6#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
+<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=occlusion-20261130#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
 <p id="status" role="status">Ready for the initial mask position.</p>
-<small class="note">The grey blockers are <strong>visible for diagnosis</strong>, not final invisible depth masks. The native AR banner is an on-screen button, but tapping it returns to Safari; it cannot reposition geometry inside the current AR session. The webpage +/− buttons change the preset for your next AR launch.</small>
+<small class="note">This test uses the actual <strong>RealityKit occlusion surface shader</strong> exported by Needle Engine (iOS 18+). Successful USD validation does not guarantee that Quick Look renders it. <strong>Expected:</strong> Only a roughly 1.6 m × 1.1 m Heartwood sample appears, with the real wall visible beyond its edges—no grey slabs. The webpage +/− buttons select a different mask position and reopen Quick Look.</small>
 <hr>
-<p style="font-size:11px">Inside Quick Look, test the <strong>white 3D cube</strong> (should flip and move the blocker), and the native <strong>NEXT 60CM</strong> banner (should return to the webpage and select the next width).</p>
+<p style="font-size:11px">Check two things: <strong>1.</strong> Is the grey masking geometry gone and the Heartwood sample cropped to the center? <strong>2.</strong> Does tapping the white 3D cube change the crop? If tap-to-move fails, select +60 cm on this page, reopen AR, and see whether the sample boundary expands without stretching the woodgrain.</p>
 </main>
 <script>
 (() => {
