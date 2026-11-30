@@ -29,7 +29,7 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
 <p>The <strong>entire original LUX V-Groove/Lap GLB</strong> remains fixed. Four independent invisible occlusion masks can expand outwards. This is an on-model tap-control experiment, preserving the tracking and shader that worked in the previous test.</p>
 <div class="sample"></div>
 <small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>Inside AR:</strong> You will see <strong>four white handles</strong> at the left, right, top and bottom of the sample. <strong>Tap once quickly</strong> on each handle to test whether that edge expands (60 cm sideways; 30 cm vertically). Do not hold or drag: Quick Look will move the whole object. Watch whether the handle bounces even if the edge does not move. The built-in timeline remains available to compare animation.</div>
+<div class="step"><strong>Step 1: tap the bright green cube near the centre of the wall panel.</strong> It should bounce without moving the wall. This checks the tap trigger independently of resizing.<br><br><strong>Step 2: if the green cube reacts, tap each white edge handle once.</strong> The handles should bounce and move their invisible masks. Do not hold/drag. Scrubbing the native timeline confirms only that the geometry animation works, not that tapping works.</div>
 <label>Optional webpage presets (these reopen AR; they are not AR overlay buttons)</label>
 <div id="choices" role="group" aria-label="Preview different reveal positions">
 <button data-step="0" aria-pressed="true">START<br>0 cm</button>
@@ -40,11 +40,11 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
   <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
 </div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=four-tap-handles-20261130"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
+<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=default-prim-tap-proof-20261130"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
 <p id="status" role="status">Ready for the initial mask position.</p>
 <small class="note">The four white 3D handles are part of the USDZ and remain inside Apple Quick Look. The controls on this webpage only select the starting right-edge preset before reopening AR. Apple Quick Look may ignore custom tap actions even when timeline scrubbing works; this test isolates that difference.</small>
 <hr>
-<p style="font-size:11px">Please report: <strong>Does any handle bounce on a quick tap?</strong> Does the corresponding edge extend? Does it remain anchored? If no handles react, the timeline should still show the original masked-movement mechanism.</p>
+<p style="font-size:11px">Please report the <strong>green cube first:</strong> did it bounce when tapped once? Then did any white edge handle bounce or resize? If none react, Quick Look is still ignoring our authored tap behaviors, regardless of whether the timeline works.</p>
 </main>
 <script>
 (() => {
@@ -55,7 +55,7 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   function select(n){
     value=Math.max(0,Math.min(2,n));
     for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.step)===value));
-    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=four-tap-handles-20261130';
+    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=default-prim-tap-proof-20261130';
     status.textContent='Webpage preset: right edge '+(value*60)+' cm beyond start. Tap OPEN AR to see it.';
   }
   buttons.forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.step))));
