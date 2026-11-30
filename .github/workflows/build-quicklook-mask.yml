@@ -62,7 +62,7 @@ jobs:
                   last=attr.Get(Usd.TimeCode(19))
                   assert abs(last[axis]-first[axis]-displacement) < 1e-6
                   assert all(abs(last[j]-first[j]) < 1e-6 for j in range(3) if j!=axis)
-                  behavior='/TapExpand'+side
+                  behavior='/LUXRealLap/TapExpand'+side
                   trigger=stage.GetPrimAtPath(behavior+'/Tap')
                   action=stage.GetPrimAtPath(behavior+'/Animate')
                   feedback=stage.GetPrimAtPath(behavior+'/Feedback')
@@ -72,6 +72,15 @@ jobs:
                   assert trigger.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath().AppendChild('Handle')]
                   assert action.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath()]
                   assert feedback.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath().AppendChild('Handle')]
+              tap_proof=stage.GetPrimAtPath('/LUXRealLap/TapProof/TouchCube')
+              proof_trigger=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Tap')
+              proof_action=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Bounce')
+              assert tap_proof.IsValid() and proof_trigger.IsValid() and proof_action.IsValid()
+              assert proof_trigger.GetAttribute('info:id').Get() == 'TapGesture'
+              assert proof_trigger.GetRelationship('affectedObjects').GetTargets() == [tap_proof.GetPath()]
+              assert proof_action.GetAttribute('info:id').Get() == 'Emphasize'
+              assert proof_action.GetRelationship('affectedObjects').GetTargets() == [tap_proof.GetPath()]
+              assert stage.GetPrimAtPath('/TapExpandRight').IsValid() is False
               assert 'autoPlay = false' in stage.GetRootLayer().ExportToString()
               assert not stage.GetPrimAtPath('/LUXRealLap').GetAttribute('xformOp:translate')
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
