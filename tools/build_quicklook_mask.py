@@ -81,15 +81,11 @@ def realitykit_occlusion_mat(name="Mask"):
 '''
 
 def mask_xform(name, slab, trim, offset, axis, shift):
-    """An independently animated local edge, never a transform of the AR anchor."""
-    start = list(offset)
-    end = start.copy()
-    end[axis] += shift
-    pos_a, pos_b = triple(start), triple(end)
+    """A static local edge. Quick Look TransformAction moves it on tap."""
+    pos = triple(offset)
     group = f'''def Xform "{name}"
 {{
-    double3 xformOp:translate = {pos_a}
-    double3 xformOp:translate.timeSamples = {{1: {pos_a}, 19: {pos_b}}}
+    double3 xformOp:translate = {pos}
     uniform token[] xformOpOrder = ["xformOp:translate"]
 '''
     return group + slab + trim + "}\n"
@@ -102,10 +98,6 @@ def scene_usd(original,visible_right):
  defaultPrim = "LUXRealLap"
  metersPerUnit = 1
  upAxis = "Y"
- startTimeCode = 1
- endTimeCode = 19
- timeCodesPerSecond = 30
- autoPlay = false
 )
 def Xform "LUXRealLap" (
  prepend apiSchemas = ["Preliminary_AnchoringAPI"]
@@ -163,6 +155,32 @@ def Xform "LUXRealLap" (
     ):
         a += cube(side, pos, (.32, .18, .32), (.97, .97, .93))
     a += '}\n'
+    # Relative transform targets: each tap shifts one edge and its visible
+    # control together. These are pure local deltas, never world/anchor poses.
+    a += '''def Xform "ResizeDeltas"
+{
+    def Xform "Left"
+    {
+        double3 xformOp:translate = (-0.25, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "Right"
+    {
+        double3 xformOp:translate = (0.25, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "Upper"
+    {
+        double3 xformOp:translate = (0, 0, 0.15)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "Lower"
+    {
+        double3 xformOp:translate = (0, 0, -0.15)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+'''
     # Keep all interactive behaviors INSIDE the USDZ default prim. Previous
     # builds placed them beside the default prim and could load the animations
     # while failing to register ANY Quick Look tap behavior.
@@ -190,33 +208,28 @@ def Xform "LUXRealLap" (
     }}
 }}
 '''
-    # Bounce FIRST on the static control; then trigger only its associated mask.
-    # This distinguishes an unrecognized tap from an animation action failure.
+    # The meaningful control: tap the white button -> move the corresponding
+    # invisible mask AND the button by the same relative delta. Repeated taps
+    # continue stepping the boundary outward. The original LUX mesh and the
+    # anchored root are never affected.
     for side in ("Left", "Right", "Upper", "Lower"):
-        a += f'''def Preliminary_Behavior "TapExpand{side}"
+        a += f'''def Preliminary_Behavior "TapResize{side}"
 {{
     rel triggers = [<Tap>]
-    rel actions = [<Feedback>, <Animate>]
+    rel actions = [<Resize>]
     def Preliminary_Trigger "Tap"
     {{
         uniform token info:id = "TapGesture"
         rel affectedObjects = [<{B}/EdgeControls/{side}>]
     }}
-    def Preliminary_Action "Feedback"
+    def Preliminary_Action "Resize"
     {{
-        uniform token info:id = "Emphasize"
-        rel affectedObjects = [<{B}/EdgeControls/{side}>]
-        uniform token motionType = "bounce"
-        uniform token style = "basic"
-        uniform double duration = 0.35
-    }}
-    def Preliminary_Action "Animate"
-    {{
-        uniform token info:id = "StartAnimation"
-        rel affectedObjects = [<{B}/Masks/{side}>]
-        uniform double start = 0
-        uniform double duration = 0.6
-        uniform double animationSpeed = 1
+        uniform token info:id = "Transform"
+        rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]
+        rel xformTarget = [<{B}/ResizeDeltas/{side}>]
+        uniform token type = "relative"
+        uniform double duration = 0.28
+        uniform token easeType = "inout"
     }}
 }}
 '''
@@ -232,13 +245,14 @@ def main():
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-        assert usda.count('uniform token info:id = "StartAnimation"') == 4
-        assert usda.count('double3 xformOp:translate.timeSamples') == 4
-        assert 'xformTarget' not in usda
-        assert usda.count('uniform token info:id = "TapGesture"') == 5
+                                assert usda.count('uniform token info:id = "TapGesture"') == 5
+        assert usda.count('uniform token info:id = "Transform"') == 4
+        assert usda.count('uniform token type = "relative"') == 4
+        assert 'xformOp:translate.timeSamples' not in usda
+        assert 'startTimeCode' not in usda
         assert 'def Xform "EdgeControls"' in usda
         assert 'autoPlay = false' in usda
-        assert all(f'rel affectedObjects = [<{B}/Masks/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
+        assert all(f'rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
