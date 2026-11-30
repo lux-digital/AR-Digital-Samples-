@@ -4,7 +4,7 @@
 Based on Needle Engine USDZ exporter's RealityKit MaterialX output shader:
 ND_realitykit_occlusion_surfaceshader (iOS 18+; actual Quick Look device test
 still required). The opaque grey blockers are removed entirely. Resizing moves
-only the occlusion cube, its trim and hit target, never the original mesh.
+only the occlusion cube and trim, never the original mesh. Buttons are independent.
 """
 from pathlib import Path
 import sys
@@ -80,7 +80,7 @@ def realitykit_occlusion_mat(name="Mask"):
 }}
 '''
 
-def mask_xform(name, slab, trim, button, offset, axis, shift):
+def mask_xform(name, slab, trim, offset, axis, shift):
     """An independently animated local edge, never a transform of the AR anchor."""
     start = list(offset)
     end = start.copy()
@@ -92,7 +92,7 @@ def mask_xform(name, slab, trim, button, offset, axis, shift):
     double3 xformOp:translate.timeSamples = {{1: {pos_a}, 19: {pos_b}}}
     uniform token[] xformOpOrder = ["xformOp:translate"]
 '''
-    return group + slab + trim + button + "}\n"
+    return group + slab + trim + "}\n"
 
 def scene_usd(original,visible_right):
     mesh = clipped_mesh("FullOriginalGLB",original,FULL,"Wood")
@@ -126,36 +126,43 @@ def Xform "LUXRealLap" (
 '''
     # Four independent local mask translations. Other content stays absolutely
     # fixed. Axis 0 = wall X, axis 2 = wall Z (vertical).
-    # Each handle is mounted just in front of its invisible depth-only mask.
+    # Static buttons are added separately, well in front of the mask slabs.
     a += mask_xform(
         "Left",
         slab_mesh("Matte", -5.2, 0, -3.1, 3.1),
         slab_mesh("EdgeTrim", 0, .025, -.55, .55, .69, "Trim"),
-        cube("Handle", (.13, .47, 0), (.26, .13, .28), (.95, .95, .91)),
         (-.80, 0, 0), 0, -.60
     )
     a += mask_xform(
         "Right",
         slab_mesh("Matte", 0, 6.3, -3.1, 3.1),
         slab_mesh("EdgeTrim", -.025, 0, -.55, .55, .69, "Trim"),
-        cube("Handle", (-.13, .47, 0), (.26, .13, .28), (.95, .95, .91)),
         (x, 0, 0), 0, .60
     )
     a += mask_xform(
         "Upper",
         slab_mesh("Matte", -6, 6, 0, 2.55),
         slab_mesh("EdgeTrim", -.8, .8, -.025, 0, .69, "Trim"),
-        cube("Handle", (0, .47, -.13), (.28, .13, .26), (.95, .95, .91)),
         (0, 0, .55), 2, .30
     )
     a += mask_xform(
         "Lower",
         slab_mesh("Matte", -6, 6, -2.55, 0),
         slab_mesh("EdgeTrim", -.8, .8, 0, .025, .69, "Trim"),
-        cube("Handle", (0, .47, .13), (.28, .13, .26), (.95, .95, .91)),
         (0, 0, -.55), 2, -.30
     )
     a += '}\n' # Masks
+    # Static edge control buttons in front of ALL occlusion volumes.
+    # Unlike the prior four, these are NOT children of animated Xforms.
+    a += 'def Xform "EdgeControls" {\n'
+    for side, pos in (
+        ("Left", (-.80, 1.05, 0)),
+        ("Right", (x, 1.05, 0)),
+        ("Upper", (0, 1.05, .55)),
+        ("Lower", (0, 1.05, -.55)),
+    ):
+        a += cube(side, pos, (.32, .18, .32), (.97, .97, .93))
+    a += '}\n'
     # Keep all interactive behaviors INSIDE the USDZ default prim. Previous
     # builds placed them beside the default prim and could load the animations
     # while failing to register ANY Quick Look tap behavior.
@@ -183,18 +190,25 @@ def Xform "LUXRealLap" (
     }}
 }}
 '''
-    # A separate Apple TapGestureTrigger / StartAnimationAction for each edge.
-    # Emphasize gives observable button feedback when taps register, independent
-    # of whether the mask animation plays in Quick Look on this device.
+    # Bounce FIRST on the static control; then trigger only its associated mask.
+    # This distinguishes an unrecognized tap from an animation action failure.
     for side in ("Left", "Right", "Upper", "Lower"):
         a += f'''def Preliminary_Behavior "TapExpand{side}"
 {{
     rel triggers = [<Tap>]
-    rel actions = [<Animate>, <Feedback>]
+    rel actions = [<Feedback>, <Animate>]
     def Preliminary_Trigger "Tap"
     {{
         uniform token info:id = "TapGesture"
-        rel affectedObjects = [<{B}/Masks/{side}/Handle>]
+        rel affectedObjects = [<{B}/EdgeControls/{side}>]
+    }}
+    def Preliminary_Action "Feedback"
+    {{
+        uniform token info:id = "Emphasize"
+        rel affectedObjects = [<{B}/EdgeControls/{side}>]
+        uniform token motionType = "bounce"
+        uniform token style = "basic"
+        uniform double duration = 0.35
     }}
     def Preliminary_Action "Animate"
     {{
@@ -203,13 +217,6 @@ def Xform "LUXRealLap" (
         uniform double start = 0
         uniform double duration = 0.6
         uniform double animationSpeed = 1
-    }}
-    def Preliminary_Action "Feedback"
-    {{
-        uniform token info:id = "Emphasize"
-        rel affectedObjects = [<{B}/Masks/{side}/Handle>]
-        uniform token motionType = "bounce"
-        uniform double duration = 0.25
     }}
 }}
 '''
@@ -221,7 +228,7 @@ def main():
     for i,x in enumerate(START_WIDTH):
         usda=scene_usd(original,x)
         assert usda.count("def Mesh")==1 # one complete original mesh; blockers are closed USD Cubes
-        assert usda.count("def Cube")>=8
+        assert usda.count("def Cube")>=9
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
@@ -229,6 +236,7 @@ def main():
         assert usda.count('double3 xformOp:translate.timeSamples') == 4
         assert 'xformTarget' not in usda
         assert usda.count('uniform token info:id = "TapGesture"') == 5
+        assert 'def Xform "EdgeControls"' in usda
         assert 'autoPlay = false' in usda
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
