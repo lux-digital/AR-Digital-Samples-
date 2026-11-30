@@ -228,7 +228,7 @@ def main():
         assert usda.count('uniform token info:id = "StartAnimation"') == 4
         assert usda.count('double3 xformOp:translate.timeSamples') == 4
         assert 'xformTarget' not in usda
-        assert usda.count('uniform token info:id = "TapGesture"') == 4
+        assert usda.count('uniform token info:id = "TapGesture"') == 5
         assert 'autoPlay = false' in usda
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
