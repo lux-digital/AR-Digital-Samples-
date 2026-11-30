@@ -43,7 +43,6 @@ def slab_mesh(name,x0,x1,z0,z1,depth=.62,material_name="Mask",color=False):
     double3 xformOp:translate = {triple((midx,0,midz))}
     double3 xformOp:scale = {triple((width,depth,height))}
     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-    prepend apiSchemas = ["MaterialBindingAPI"]
     rel material:binding = <{B}/Materials/{material_name}>
 }}
 '''
