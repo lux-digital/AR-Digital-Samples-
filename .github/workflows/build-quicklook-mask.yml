@@ -1,8 +1,9 @@
-name: Build single-model Quick Look moving mask
+name: Build LUX Quick Look RealityKit occlusion masks
 on:
   push:
     branches:
       - main
+      - quicklook-true-occlusion-shader-20261130
     paths:
       - 'tools/build_quicklook_mask.py'
       - '.github/workflows/build-quicklook-mask.yml'
@@ -38,13 +39,24 @@ jobs:
               assert stage.GetPrimAtPath('/LUXRealLap/OriginalProduct/FullOriginalGLB').IsValid()
               mask=stage.GetPrimAtPath('/LUXRealLap/Masks/Right')
               assert mask.IsValid()
+              matte=stage.GetPrimAtPath('/LUXRealLap/Masks/Right/Matte')
+              assert matte.IsValid()
+              material=stage.GetPrimAtPath('/LUXRealLap/Materials/Mask')
+              shader=stage.GetPrimAtPath('/LUXRealLap/Materials/Mask/Occlusion')
+              assert material.IsValid() and shader.IsValid()
+              assert shader.GetAttribute('info:id').Get() == 'ND_realitykit_occlusion_surfaceshader'
+              assert material.GetAttribute('outputs:mtlx:surface').GetConnections() == [shader.GetPath().AppendProperty('outputs:out')]
+              assert 'UsdPreviewSurface' not in str(material)
+              assert str(matte.GetRelationship('material:binding').GetTargets()[0]) == '/LUXRealLap/Materials/Mask'
               trigger=stage.GetPrimAtPath('/TapMoveRightMask/Tap')
               action=stage.GetPrimAtPath('/TapMoveRightMask/Move')
               assert trigger.IsValid() and action.IsValid()
+              assert trigger.GetAttribute('info:id').Get() == 'TapGesture'
+              assert action.GetAttribute('info:id').Get() == 'Transform'
               assert str(action.GetRelationship('xformTarget').GetTargets()[0]) == '/LUXRealLap/Targets/NextRight'
               assert str(action.GetRelationship('affectedObjects').GetTargets()[0]) == '/LUXRealLap/Masks/Right'
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED full original mesh + transform trigger:',f)
+              print('PASSED original mesh + true RealityKit occlusion shader + tap-move action:',f)
           PY
       - name: Commit static USDZ assets
         run: |
