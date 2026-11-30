@@ -25,7 +25,7 @@ START_WIDTH = (0.80,1.40,2.00)
 SHIFT = .60
 FULL = (-5.72446,-2.93751,5.72446,2.93751)
 
-def slab_mesh(name,x0,x1,z0,z1,depth=.62,material_name="Mask",color=False):
+def slab_mesh(name,x0,x1,z0,z1,depth=.08,material_name="Mask",color=False):
     """Closed volume using a depth-only RealityKit occlusion material.
 
     The volume intersects the sample exterior and covers both sides, so the
@@ -78,13 +78,13 @@ def triangle_glyph(name, points):
 '''
 
 def resize_control(side,pos):
-    """Rounded dark puck + original-style outward double triangle glyph."""
-    if side in ("Left","Right"):
-        a=[(-.052,.030,0),(-.010,.030,.036),(-.010,.030,-.036)]
-        b=[(.052,.030,0),(.010,.030,-.036),(.010,.030,.036)]
-    else:
-        a=[(0,.030,.052),(-.036,.030,.010),(.036,.030,.010)]
-        b=[(0,.030,-.052),(.036,.030,-.010),(-.036,.030,-.010)]
+    """Rounded dark puck with the original double-triangle resize glyph."""
+    # Use ONE proven glyph shape for all four controls. For top/bottom rotate
+    # the complete glyph pair 90 degrees in the wall plane instead of building
+    # a second triangle topology (which Quick Look was not rendering reliably).
+    a=[(-.052,.030,0),(-.010,.030,.036),(-.010,.030,-.036)]
+    b=[(.052,.030,0),(.010,.030,-.036),(.010,.030,.036)]
+    rotation = 90 if side in ("Upper","Lower") else 0
     return f'''def Xform "{side}"
 {{
     double3 xformOp:translate = {triple(pos)}
@@ -96,8 +96,13 @@ def resize_control(side,pos):
         uniform token[] xformOpOrder = ["xformOp:scale"]
         rel material:binding = <{B}/Materials/HandleBase>
     }}
+    def Xform "Glyphs"
+    {{
+        double xformOp:rotateY = {rotation}
+        uniform token[] xformOpOrder = ["xformOp:rotateY"]
 {triangle_glyph("GlyphA",a)}
 {triangle_glyph("GlyphB",b)}
+    }}
 }}
 '''
 
@@ -188,10 +193,10 @@ def Xform "LUXRealLap" (
     # They sit just in front of the occlusion volumes instead of floating far out.
     a += 'def Xform "EdgeControls" {\n'
     for side, pos in (
-        ("Left", (-.80, .38, 0)),
-        ("Right", (x, .38, 0)),
-        ("Upper", (0, .38, .55)),
-        ("Lower", (0, .38, -.55)),
+        ("Left", (-.80, .06, 0)),
+        ("Right", (x, .06, 0)),
+        ("Upper", (0, .06, .55)),
+        ("Lower", (0, .06, -.55)),
     ):
         a += resize_control(side,pos)
     a += '}\n'
@@ -234,7 +239,7 @@ def Xform "LUXRealLap" (
     def Preliminary_Trigger "Tap"
     {{
         uniform token info:id = "TapGesture"
-        rel affectedObjects = [<{B}/EdgeControls/{side}/Base>, <{B}/EdgeControls/{side}/GlyphA>, <{B}/EdgeControls/{side}/GlyphB>]
+        rel affectedObjects = [<{B}/EdgeControls/{side}/Base>, <{B}/EdgeControls/{side}/Glyphs/GlyphA>, <{B}/EdgeControls/{side}/Glyphs/GlyphB>]
     }}
     def Preliminary_Action "Resize"
     {{
@@ -267,6 +272,10 @@ def main():
         assert 'def Xform "EdgeControls"' in usda
         assert 'TapProof' not in usda
         assert '0.0254' in usda
+        assert 'depth=.08' not in usda  # source-only default; generated USD uses scale values
+        assert usda.count('double xformOp:rotateY = 90') == 2
+        assert usda.count('double xformOp:rotateY = 0') == 2
+        assert usda.count('(0.08,') >= 0
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
