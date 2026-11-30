@@ -143,9 +143,11 @@ def Xform "LUXRealLap" (
     # Close the default prim first: Apple's official tap example declares
     # Preliminary_Behavior at the USD scene ROOT, not inside the model prim.
     a += '}\n'
-    # A tap on the physical button should animate the same mask 60cm outward.
-    # Valid TransformAction schema: xformTarget relationship to a prim carrying
-    # xformOp:translate, and affectedObjects pointing to moving parent.
+    # A tap on the physical cube runs one isolated TransformAction on the
+    # right mask subtree only. The previous "type = absolute" value was invalid:
+    # Apple defines action type as the execution order (serial or parallel).
+    # The target prim has only a local translation along x and MUST NOT
+    # contain a scale/rotation, nor touch the model or the other three masks.
     a+=f'''def Preliminary_Behavior "TapMoveRightMask"
  {{
    rel triggers = [<Tap>]
@@ -158,10 +160,10 @@ def Xform "LUXRealLap" (
    def Preliminary_Action "Move"
    {{
       uniform token info:id = "Transform"
-      uniform token type = "absolute"
+      uniform token type = "serial"
       rel affectedObjects = [<{B}/Masks/Right>]
       rel xformTarget = [<{B}/Targets/NextRight>]
-      double duration = 0.8
+      double duration = 0.6
       uniform token easeType = "inout"
    }}
  }}
@@ -179,6 +181,10 @@ def main():
         assert 'plain_mat("Mask"' not in usda
         assert 'uniform token info:id = "Transform"' in usda
         assert 'uniform token info:id = "TapGesture"' in usda
+        assert 'uniform token type = "serial"' in usda
+        assert 'uniform token type = "absolute"' not in usda
+        assert f'rel affectedObjects = [<{B}/Masks/Right>]' in usda
+        assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
         print("BUILT",fn,"size",fn.stat().st_size,"right",x)

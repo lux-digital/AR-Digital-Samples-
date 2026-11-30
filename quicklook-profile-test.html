@@ -29,7 +29,7 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
 <p>The <strong>entire original V-Groove/Lap GLB</strong> stays at one fixed scale. This version uses a <strong>RealityKit depth-only occlusion shader</strong> on four surrounding masking volumes. The grey objects from the last test have been removed. No extension strips, texture resizing or duplicated profiles.</p>
 <div class="sample"></div>
 <small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>Test 1 — Control inside AR:</strong> Open AR and tap the white cube at the right edge. Tap the white cube on the right edge to test moving the invisible mask 60 cm. The tap trigger is now authored explicitly for Quick Look, not with our previous missing schema inheritance. Movement must still be confirmed on your iPhone.</div>
+<div class="step"><strong>Test 1 — Control inside AR:</strong> Open AR and tap the white cube at the right edge. Tap the white cube on the right edge. The corrected action should move <strong>only the right invisible mask</strong> 60 cm sideways, revealing additional original woodgrain. The product itself must not move or disappear.</div>
 <label>Test 2 — On-screen controls and AR banner</label>
 <div id="choices" role="group" aria-label="Preview different reveal positions">
 <button data-step="0" aria-pressed="true">START<br>0 cm</button>
@@ -40,11 +40,11 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
   <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
 </div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=occlusion-20261130#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
+<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=move-20261130b#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
 <p id="status" role="status">Ready for the initial mask position.</p>
 <small class="note">This test uses the actual <strong>RealityKit occlusion surface shader</strong> exported by Needle Engine (iOS 18+). Successful USD validation does not guarantee that Quick Look renders it. <strong>Expected:</strong> Only a roughly 1.6 m × 1.1 m Heartwood sample appears, with the real wall visible beyond its edges—no grey slabs. The webpage +/− buttons select a different mask position and reopen Quick Look.</small>
 <hr>
-<p style="font-size:11px">Check two things: <strong>1.</strong> Is the grey masking geometry gone and the Heartwood sample cropped to the center? <strong>2.</strong> Does tapping the white 3D cube change the crop? If tap-to-move fails, select +60 cm on this page, reopen AR, and see whether the sample boundary expands without stretching the woodgrain.</p>
+<p style="font-size:11px">Check two things: <strong>1.</strong> Does the Heartwood sample stay visible after tapping the white cube? <strong>2.</strong> Does only the right boundary extend outward? The webpage +60 cm preset lets you compare the expected result by relaunching AR.</p>
 </main>
 <script>
 (() => {
