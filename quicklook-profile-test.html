@@ -18,19 +18,19 @@ label{display:block;font-size:12px;font-weight:750;margin-top:22px;margin-bottom
 #choices button[aria-pressed=true]{background:#d2223b;border-color:#ea5165}
 .ar{min-height:60px;background:#c5223a;border:1px solid #ee5c71;border-radius:11px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;color:white;font-weight:800;font-size:12px;letter-spacing:.45px}
 .ar img{height:24px;width:24px;object-fit:contain}
-.ar:after{content:"OPEN MOVING MASK IN AR";font-size:12px}
+.ar:after{content:"OPEN 4-HANDLE AR TEST";font-size:12px}
 #status{font-size:12px;color:#a9d6bc;margin:8px 0 0}
 .step{margin-top:18px;background:#1e2721;border:1px solid #344b3a;border-radius:11px;padding:13px;font-size:13px;line-height:1.6}
 small.note{display:block;color:#b8c4b9;margin-top:17px;font-size:11px;line-height:1.65}
 hr{border:0;border-top:1px solid #364038;margin:22px 0}
 </style></head><body><main>
 <header><img src="./LUX%20Logo%20white.png" alt="LUX"><small>QUICK LOOK · REAL OCCLUSION MATERIAL</small></header>
-<h1>Fixed LUX model.<br>Animated right edge.</h1>
-<p>The <strong>entire original V-Groove/Lap GLB</strong> stays at one fixed scale. This version uses a <strong>RealityKit depth-only occlusion shader</strong> on four surrounding masking volumes. The grey objects from the last test have been removed. No extension strips, texture resizing or duplicated profiles.</p>
+<h1>Four real AR controls.<br>Same stable tracking.</h1>
+<p>The <strong>entire original LUX V-Groove/Lap GLB</strong> remains fixed. Four independent invisible occlusion masks can expand outwards. This is an on-model tap-control experiment, preserving the tracking and shader that worked in the previous test.</p>
 <div class="sample"></div>
 <small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>Test 1 — Control inside AR:</strong> Open AR and <strong>quickly tap once</strong> on the white cube. The right mask now has its own 0.6-second keyframed animation, instead of a scene-space movement command. The Heartwood model should stay fixed. <strong>Do not hold and drag:</strong> Quick Look treats that as moving the entire model.</div>
-<label>Test 2 — On-screen controls and AR banner</label>
+<div class="step"><strong>Inside AR:</strong> You will see <strong>four white handles</strong> at the left, right, top and bottom of the sample. <strong>Tap once quickly</strong> on each handle to test whether that edge expands (60 cm sideways; 30 cm vertically). Do not hold or drag: Quick Look will move the whole object. Watch whether the handle bounces even if the edge does not move. The built-in timeline remains available to compare animation.</div>
+<label>Optional webpage presets (these reopen AR; they are not AR overlay buttons)</label>
 <div id="choices" role="group" aria-label="Preview different reveal positions">
 <button data-step="0" aria-pressed="true">START<br>0 cm</button>
 <button data-step="1" aria-pressed="false">REVEAL<br>60 cm</button>
@@ -40,11 +40,11 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
   <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
 </div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=right-keyframes-20261130#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
+<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=four-tap-handles-20261130"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
 <p id="status" role="status">Ready for the initial mask position.</p>
-<small class="note">This test uses the actual <strong>RealityKit occlusion surface shader</strong> exported by Needle Engine (iOS 18+). Successful USD validation does not guarantee that Quick Look renders it. <strong>Expected:</strong> Only a roughly 1.6 m × 1.1 m Heartwood sample appears, with the real wall visible beyond its edges—no grey slabs. The webpage +/− buttons select a different mask position and reopen Quick Look.</small>
+<small class="note">The four white 3D handles are part of the USDZ and remain inside Apple Quick Look. The controls on this webpage only select the starting right-edge preset before reopening AR. Apple Quick Look may ignore custom tap actions even when timeline scrubbing works; this test isolates that difference.</small>
 <hr>
-<p style="font-size:11px">Check two things: <strong>1.</strong> Does the Heartwood sample stay visible after tapping the white cube? <strong>2.</strong> Does only the right boundary extend outward? The webpage +60 cm preset still shows the expected result by relaunching AR. If the tap fails, tell me whether the model disappears, stays in place, or the right edge expands.</p>
+<p style="font-size:11px">Please report: <strong>Does any handle bounce on a quick tap?</strong> Does the corresponding edge extend? Does it remain anchored? If no handles react, the timeline should still show the original masked-movement mechanism.</p>
 </main>
 <script>
 (() => {
@@ -55,18 +55,12 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   function select(n){
     value=Math.max(0,Math.min(2,n));
     for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.step)===value));
-    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=right-keyframes-20261130#callToAction=NEXT%2060CM&checkoutTitle=LUX%20Mask%20Test';
+    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=four-tap-handles-20261130';
     status.textContent='Webpage preset: right edge '+(value*60)+' cm beyond start. Tap OPEN AR to see it.';
   }
   buttons.forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.step))));
   document.getElementById('expand').addEventListener('click',()=>select(value+1));
   document.getElementById('shrink').addEventListener('click',()=>select(value-1));
-  ar.addEventListener('message',evt=>{
-    if(evt.data==='_apple_ar_quicklook_button_tapped'){
-      select((value+1)%3);
-      status.textContent='AR on-screen button registered. Next width selected. Tap OPEN MOVING MASK IN AR to see it.';
-    }
-  });
   select(0);
 })();
 </script>
