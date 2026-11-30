@@ -1,67 +1,64 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111715"><title>LUX | Quick Look Occlusion Test</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101613;color:#f1f4f0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:660px;padding:24px 18px 46px;margin:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header img{width:114px;max-height:55px;object-fit:contain}
-header small{font-size:9px;letter-spacing:1.25px;color:#aab8ad;text-align:right}
-h1{font-size:clamp(27px,7vw,37px);line-height:1.14;letter-spacing:-.9px;margin:27px 0 10px}
-p{color:#cad8cd;font-size:13px;line-height:1.6}
-.sample{height:175px;border:7px solid #3e372c;border-radius:10px;margin-top:19px;background:url("./Textures/Heartwood/LAP%20HEARTWOOD.jpg") center/cover}
-.caption{display:block;color:#abbbae;font-size:11px;margin:6px 0 20px}
-label{display:block;font-size:12px;font-weight:750;margin-top:22px;margin-bottom:9px}
-#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
-#choices button{background:#242d27;border:1px solid #536258;color:white;border-radius:9px;min-height:47px;font-weight:700;font-size:11px}
-#choices button[aria-pressed=true]{background:#d2223b;border-color:#ea5165}
-.ar{min-height:60px;background:#c5223a;border:1px solid #ee5c71;border-radius:11px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;color:white;font-weight:800;font-size:12px;letter-spacing:.45px}
-.ar img{height:24px;width:24px;object-fit:contain}
-.ar:after{content:"OPEN 4-HANDLE AR TEST";font-size:12px}
-#status{font-size:12px;color:#a9d6bc;margin:8px 0 0}
-.step{margin-top:18px;background:#1e2721;border:1px solid #344b3a;border-radius:11px;padding:13px;font-size:13px;line-height:1.6}
-small.note{display:block;color:#b8c4b9;margin-top:17px;font-size:11px;line-height:1.65}
-hr{border:0;border-top:1px solid #364038;margin:22px 0}
-</style></head><body><main>
-<header><img src="./LUX%20Logo%20white.png" alt="LUX"><small>QUICK LOOK · REAL OCCLUSION MATERIAL</small></header>
-<h1>Tap to resize.<br>No timeline workaround.</h1>
-<p>The <strong>entire original LUX V-Groove/Lap GLB</strong> remains fixed. Four independent invisible occlusion masks are now driven directly by Quick Look Transform actions. Each tap moves only that boundary and its control, preserving the tracking and shader that already work.</p>
-<div class="sample"></div>
-<small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>This is now a real resize-control test.</strong> Tap any white edge button once. That edge and its button should move outward smoothly. Tap it repeatedly and it should continue stepping outward. Horizontal taps move 25 cm per press; vertical taps move 15 cm. The LUX panel anchor must remain fixed. The green cube remains only as the already-proven tap reference.</div>
-<label>Optional webpage presets (these reopen AR; they are not AR overlay buttons)</label>
-<div id="choices" role="group" aria-label="Preview different reveal positions">
-<button data-step="0" aria-pressed="true">START<br>0 cm</button>
-<button data-step="1" aria-pressed="false">REVEAL<br>60 cm</button>
-<button data-step="2" aria-pressed="false">REVEAL<br>120 cm</button>
-</div>
-<div id="stepbuttons" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0 14px">
-  <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
-  <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
-</div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=relative-transform-resize-20261130"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
-<p id="status" role="status">Ready for the initial mask position.</p>
-<small class="note">The four white controls are part of the USDZ and run inside Apple Quick Look. This version does not rely on the native animation timeline for resizing.</small>
-<hr>
-<p style="font-size:11px">Please test the actual result now: <strong>does tapping a white button move that edge outward?</strong> Try the same button two or three times to see whether it steps repeatedly. Also confirm the panel itself stays anchored.</p>
-</main>
-<script>
-(() => {
-  const buttons=[...document.querySelectorAll('#choices button')];
-  const ar=document.getElementById('ar');
-  const status=document.getElementById('status');
-  let value=0;
-  function select(n){
-    value=Math.max(0,Math.min(2,n));
-    for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.step)===value));
-    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=relative-transform-resize-20261130';
-    status.textContent='Webpage preset: right edge '+(value*60)+' cm beyond start. Tap OPEN AR to see it.';
-  }
-  buttons.forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.step))));
-  document.getElementById('expand').addEventListener('click',()=>select(value+1));
-  document.getElementById('shrink').addEventListener('click',()=>select(value-1));
-  select(0);
-})();
-</script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#090605">
+  <meta name="apple-mobile-web-app-title" content="LUX AR Samples">
+  <title>LUX | AR Digital Samples</title>
+  <link rel="preload" as="image" href="./Heartwood.jpg">
+  <link rel="apple-touch-icon" href="./icon.png?v=1">
+  <link rel="icon" type="image/png" href="./icon.png?v=1">
+  <link rel="stylesheet" href="./splash.css?v=boss-demo-1">
+  <style>
+    html,body{margin:0;width:100%;height:100%;background:#070504;overflow:hidden}
+    .boss-ar-hit{
+      --lux-play-size:clamp(148px,40vw,252px);
+      position:fixed;left:50%;top:22.4%;z-index:100001;
+      width:var(--lux-play-size);height:var(--lux-play-size);
+      transform:translate(-50%,0);border-radius:50%;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .boss-ar-hit img{display:block;width:100%;height:100%;opacity:0}
+    .boss-note{
+      position:fixed;z-index:100002;left:50%;bottom:max(10px,env(safe-area-inset-bottom));
+      transform:translateX(-50%);font:500 9px/1.2 Arial,sans-serif;
+      letter-spacing:.08em;color:rgba(255,255,255,.42);white-space:nowrap;
+      pointer-events:none;
+    }
+    @media(max-height:660px){
+      .boss-ar-hit{top:17%;--lux-play-size:clamp(124px,30vh,208px)}
+    }
+  </style>
+</head>
+<body class="splash-visible">
+  <div class="lux-splash" id="lux-splash" role="region" aria-label="West Coast Naturals AR introduction">
+    <img class="lux-splash__image" src="./Heartwood.jpg" alt="" fetchpriority="high" draggable="false">
+    <div class="lux-splash__grid-reveal" aria-hidden="true">
+      <img class="lux-splash__image" src="./Heartwood-Grid.jpg" alt="" draggable="false">
+    </div>
+    <div class="lux-splash__reveal" aria-hidden="true"></div>
+    <div class="lux-splash__shade" aria-hidden="true"></div>
+    <div class="lux-splash__start" id="splash-start" aria-hidden="true">
+      <span class="lux-splash__pulse-ring"></span>
+      <span class="lux-splash__circle">
+        <svg id="splash-triangle" class="lux-splash__triangle" viewBox="0 0 120 120" focusable="false">
+          <path d="M24 11 Q24 2 34 8 L107 51 Q119 59 107 67 L34 111 Q24 117 24 105 Z"></path>
+        </svg>
+      </span>
+      <span class="lux-splash__label" id="splash-label">START AR</span>
+    </div>
+    <img class="lux-splash__west" id="splash-west" src="./West Coast.png" alt="West Coast Natural Series" draggable="false">
+    <img class="lux-splash__x" id="splash-x" src="./x.png" alt="LUX" draggable="false">
+  </div>
+
+  <a id="ar-launch" class="boss-ar-hit" rel="ar"
+     href="./quicklook/lux-mask-test-0.usdz?v=boss-demo-thin-trim-handles-20261130"
+     aria-label="Start LUX augmented reality">
+    <img src="./ICONS/EXPAND.png" alt="Start AR">
+  </a>
+  <div class="boss-note">LUX DIGITAL SAMPLES · QUICK LOOK PROTOTYPE</div>
+
+  <script src="./splash.js?v=4"></script>
+</body>
+</html>
