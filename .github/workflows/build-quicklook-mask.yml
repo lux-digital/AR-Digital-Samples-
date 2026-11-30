@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - quicklook-isolated-edge-move-20261130
     paths:
       - 'tools/build_quicklook_mask.py'
       - '.github/workflows/build-quicklook-mask.yml'
@@ -29,7 +30,7 @@ jobs:
       - name: Validate in OpenUSD
         run: |
           python - <<'PY'
-          from pxr import Usd
+          from pxr import Usd, UsdGeom
           import zipfile
           for n in range(3):
               f='quicklook/lux-mask-test-%d.usdz'%n
@@ -54,6 +55,24 @@ jobs:
               assert action.GetAttribute('info:id').Get() == 'Transform'
               assert str(action.GetRelationship('xformTarget').GetTargets()[0]) == '/LUXRealLap/Targets/NextRight'
               assert str(action.GetRelationship('affectedObjects').GetTargets()[0]) == '/LUXRealLap/Masks/Right'
+              # Prove static USD transform is a pure 60 cm X translation.
+              assert action.GetAttribute('type').Get() == 'serial'
+              right_xform = UsdGeom.Xformable(mask)
+              target_xform = UsdGeom.Xformable(stage.GetPrimAtPath('/LUXRealLap/Targets/NextRight'))
+              assert right_xform and target_xform
+              old_ops=right_xform.GetOrderedXformOps()
+              new_ops=target_xform.GetOrderedXformOps()
+              assert len(old_ops) == len(new_ops) == 1
+              assert old_ops[0].GetOpName() == new_ops[0].GetOpName() == 'xformOp:translate'
+              old_offset = old_ops[0].Get()
+              new_offset = new_ops[0].Get()
+              assert abs((new_offset[0]-old_offset[0])-0.6) < 0.000001
+              assert new_offset[1:] == old_offset[1:] == (0.0,0.0)
+              # The original LUX mesh cannot be a target/descendant of this action.
+              original = stage.GetPrimAtPath('/LUXRealLap/OriginalProduct/FullOriginalGLB')
+              assert original.IsValid()
+              assert not original.GetPath().HasPrefix(mask.GetPath())
+              assert len(action.GetRelationship('affectedObjects').GetTargets()) == 1
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
               print('PASSED original mesh + true RealityKit occlusion shader + tap-move action:',f)
           PY
