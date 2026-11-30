@@ -53,15 +53,22 @@ jobs:
                   mask=stage.GetPrimAtPath('/LUXRealLap/Masks/'+side)
                   button=stage.GetPrimAtPath('/LUXRealLap/EdgeControls/'+side)
                   base=stage.GetPrimAtPath(str(button.GetPath())+'/Base')
-                  glyph_a=stage.GetPrimAtPath(str(button.GetPath())+'/GlyphA')
-                  glyph_b=stage.GetPrimAtPath(str(button.GetPath())+'/GlyphB')
+                  glyphs=stage.GetPrimAtPath(str(button.GetPath())+'/Glyphs')
+                  glyph_a=stage.GetPrimAtPath(str(glyphs.GetPath())+'/GlyphA')
+                  glyph_b=stage.GetPrimAtPath(str(glyphs.GetPath())+'/GlyphB')
                   target=stage.GetPrimAtPath('/LUXRealLap/ResizeDeltas/'+side)
                   assert mask.IsValid() and button.IsValid() and target.IsValid()
                   assert base.IsValid() and base.GetTypeName()=='Sphere'
-                  assert glyph_a.IsValid() and glyph_b.IsValid()
+                  assert glyphs.IsValid() and glyph_a.IsValid() and glyph_b.IsValid()
+                  expected_rotation=90.0 if side in ('Upper','Lower') else 0.0
+                  assert abs(glyphs.GetAttribute('xformOp:rotateY').Get()-expected_rotation)<1e-6
+                  matte=stage.GetPrimAtPath(str(mask.GetPath())+'/Matte')
+                  assert matte.IsValid()
+                  matte_scale=matte.GetAttribute('xformOp:scale').Get()
+                  assert abs(matte_scale[1]-.08)<1e-6
                   assert mask.GetAttribute('xformOp:translate').GetTimeSamples()==[]
                   assert button.GetAttribute('xformOp:translate').GetTimeSamples()==[]
-                  assert abs(button.GetAttribute('xformOp:translate').Get()[1]-.38)<1e-6
+                  assert abs(button.GetAttribute('xformOp:translate').Get()[1]-.06)<1e-6
                   got=target.GetAttribute('xformOp:translate').Get()
                   assert all(abs(got[i]-delta[i])<1e-6 for i in range(3))
                   behavior='/LUXRealLap/TapResize'+side
@@ -77,7 +84,7 @@ jobs:
               assert stage.GetPrimAtPath('/TapResizeRight').IsValid() is False
               assert not stage.GetPrimAtPath('/LUXRealLap').GetAttribute('xformOp:translate')
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED boss demo: thin 1-inch trims + polished handles + tap resize + anchored model:',f)
+              print('PASSED edge-aligned handles + vertical glyph rotation + shallow masks + tap resize:',f)
           PY
       - name: Commit static USDZ assets
         run: |
