@@ -68,7 +68,7 @@ jobs:
               assert abs((after[0]-before[0])-0.6) < 0.000001
               assert all(abs(before[k]) < 0.000001 and abs(after[k]) < 0.000001 for k in (1,2))
               assert stage.GetPrimAtPath('/LUXRealLap/Targets/NextRight').IsValid() is False
-              assert stage.GetRootLayer().GetMetadata('autoPlay') == False
+              assert 'autoPlay = false' in stage.GetRootLayer().ExportToString()
               for other in ['/LUXRealLap/Masks/Left', '/LUXRealLap/Masks/Upper', '/LUXRealLap/Masks/Lower','/LUXRealLap/OriginalProduct']:
                   prim=stage.GetPrimAtPath(other)
                   assert prim.IsValid()
