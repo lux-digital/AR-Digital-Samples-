@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Single complete LUX GLB + movable visible matte: Quick Look control feasibility.
+"""Quick Look RealityKit depth-only occluder experiment with one full LUX GLB.
 
-Unlike the earlier cut-strip prototype, all original mesh vertices/UVs are
-retained in a single mesh. The grey matte is deliberately OPAQUE, not a claim
-that Apple Quick Look supports RealityKit OcclusionMaterial through USDZ.
+Based on Needle Engine USDZ exporter's RealityKit MaterialX output shader:
+ND_realitykit_occlusion_surfaceshader (iOS 18+; actual Quick Look device test
+still required). The opaque grey blockers are removed entirely. Resizing moves
+only the occlusion cube, its trim and hit target, never the original mesh.
 """
 from pathlib import Path
 import sys
@@ -25,11 +26,10 @@ SHIFT = .60
 FULL = (-5.72446,-2.93751,5.72446,2.93751)
 
 def slab_mesh(name,x0,x1,z0,z1,depth=.62,material_name="Mask",color=False):
-    """A real OPAQUE 3D blocker visible from BOTH sides of the original panel.
+    """Closed volume using a depth-only RealityKit occlusion material.
 
-    The previous matte was a single-face polygon; in Apple's renderer it could be
-    culled from the viewer's side. A thick USD Cube uses closed watertight faces
-    and has its front and rear outside the original product plane at y~.03.
+    The volume intersects the sample exterior and covers both sides, so the
+    shader can write depth from either camera approach to hide LUX geometry.
     """
     midx=(x0+x1)/2
     midz=(z0+z1)/2
@@ -43,6 +43,7 @@ def slab_mesh(name,x0,x1,z0,z1,depth=.62,material_name="Mask",color=False):
     double3 xformOp:translate = {triple((midx,0,midz))}
     double3 xformOp:scale = {triple((width,depth,height))}
     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    prepend apiSchemas = ["MaterialBindingAPI"]
     rel material:binding = <{B}/Materials/{material_name}>
 }}
 '''
@@ -59,6 +60,23 @@ def plain_mat(name,rgb,opacity=1.0):
         float inputs:roughness = 0.9
         float inputs:opacity = {opacity}
         token outputs:surface
+    }}
+}}
+'''
+
+def realitykit_occlusion_mat(name="Mask"):
+    """Apple RealityKit occlusion shader used by Needle Engine USDZ Exporter.
+
+    Avoid UsdPreviewSurface: reducing opacity to zero makes a transparent
+    material and does NOT write the depth needed for invisible occlusion.
+    """
+    return f'''def Material "{name}"
+{{
+    token outputs:mtlx:surface.connect = <{B}/Materials/{name}/Occlusion.outputs:out>
+    def Shader "Occlusion"
+    {{
+        uniform token info:id = "ND_realitykit_occlusion_surfaceshader"
+        token outputs:out
     }}
 }}
 '''
@@ -92,7 +110,7 @@ def Xform "LUXRealLap" (
  def Scope "Materials" {{
 {material("Wood","wood.jpg",.81)}
 {material("Trim","trim.jpg",.65)}
-{plain_mat("Mask",(.53,.57,.54))}
+{realitykit_occlusion_mat()}
 {plain_mat("Handle",(.97,.97,.93))}
  }}
  def Xform "OriginalProduct" {{
@@ -100,12 +118,12 @@ def Xform "LUXRealLap" (
  }}
  def Xform "Masks" {{
 '''
-    # Left, upper and lower masks permanently cover everything outside
-    # the 1.6m x1.1m starting window; no cross shaped geometry.
+    # Four depth-only occlusion volumes surround the starting window.
+    # No duplicated sections, no texture adjustments, no visible grey.
     a+=mask_xform("Left",slab_mesh("Matte",-6.0,-.8,-3.1,3.1))
     a+=mask_xform("Upper",slab_mesh("Matte",-6,6,.55,3.1))
     a+=mask_xform("Lower",slab_mesh("Matte",-6,6,-3.1,-.55))
-    # Right is a single moving parent containing visible matte, right trim
+    # Right is a moving parent with depth-only mask, trim
     # and a physical button. The animation only translates this mask, not the GLB.
     # Local coords are authored relative to the CURRENT right-edge position.
     # TransformAction target will add +0.60 metres in model X.
@@ -176,6 +194,9 @@ def main():
         usda=scene_usd(original,x)
         assert usda.count("def Mesh")==1 # one complete original mesh; blockers are closed USD Cubes
         assert usda.count("def Cube")>=6
+        assert 'ND_realitykit_occlusion_surfaceshader' in usda
+        assert 'token outputs:mtlx:surface.connect' in usda
+        assert 'plain_mat("Mask"' not in usda
         assert 'uniform token info:id = "Transform"' in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
