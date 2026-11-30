@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - quicklook-right-mask-keyframed-20261130
     paths:
       - 'tools/build_quicklook_mask.py'
       - '.github/workflows/build-quicklook-mask.yml'
@@ -51,29 +52,30 @@ jobs:
               action=stage.GetPrimAtPath('/TapMoveRightMask/Move')
               assert trigger.IsValid() and action.IsValid()
               assert trigger.GetAttribute('info:id').Get() == 'TapGesture'
-              assert action.GetAttribute('info:id').Get() == 'Transform'
-              assert str(action.GetRelationship('xformTarget').GetTargets()[0]) == '/LUXRealLap/Targets/NextRight'
+              assert action.GetAttribute('info:id').Get() == 'StartAnimation'
               assert str(action.GetRelationship('affectedObjects').GetTargets()[0]) == '/LUXRealLap/Masks/Right'
-              # Prove static USD transform is a pure 60 cm X translation.
-              assert action.GetAttribute('type').Get() == 'serial'
-              right_xform = UsdGeom.Xformable(mask)
-              target_xform = UsdGeom.Xformable(stage.GetPrimAtPath('/LUXRealLap/Targets/NextRight'))
-              assert right_xform and target_xform
-              old_ops=right_xform.GetOrderedXformOps()
-              new_ops=target_xform.GetOrderedXformOps()
-              assert len(old_ops) == len(new_ops) == 1
-              assert old_ops[0].GetOpName() == new_ops[0].GetOpName() == 'xformOp:translate'
-              old_offset = old_ops[0].Get()
-              new_offset = new_ops[0].Get()
-              assert abs((new_offset[0]-old_offset[0])-0.6) < 0.000001
-              assert all(abs(new_offset[j]) < 0.000001 and abs(old_offset[j]) < 0.000001 for j in (1,2))
-              # The original LUX mesh cannot be a target/descendant of this action.
-              original = stage.GetPrimAtPath('/LUXRealLap/OriginalProduct/FullOriginalGLB')
-              assert original.IsValid()
-              assert not original.GetPath().HasPrefix(mask.GetPath())
               assert len(action.GetRelationship('affectedObjects').GetTargets()) == 1
+              # Ensure only this local mask is keyed in animation. This avoids
+              # transforming Quick Look's wall anchor or the entire LUX model.
+              r = UsdGeom.Xformable(mask)
+              ops = r.GetOrderedXformOps()
+              assert len(ops) == 1 and ops[0].GetOpName() == 'xformOp:translate'
+              attr=mask.GetAttribute('xformOp:translate')
+              times=attr.GetTimeSamples()
+              assert times == [1.0,19.0],times
+              before=attr.Get(Usd.TimeCode(1))
+              after=attr.Get(Usd.TimeCode(19))
+              assert abs((after[0]-before[0])-0.6) < 0.000001
+              assert all(abs(before[k]) < 0.000001 and abs(after[k]) < 0.000001 for k in (1,2))
+              assert stage.GetPrimAtPath('/LUXRealLap/Targets/NextRight').IsValid() is False
+              assert stage.GetRootLayer().GetMetadata('autoPlay') == False
+              for other in ['/LUXRealLap/Masks/Left', '/LUXRealLap/Masks/Upper', '/LUXRealLap/Masks/Lower','/LUXRealLap/OriginalProduct']:
+                  prim=stage.GetPrimAtPath(other)
+                  assert prim.IsValid()
+                  for name in prim.GetPropertyNames():
+                      assert prim.GetAttribute(name).GetTimeSamples() == [] if prim.GetAttribute(name) else True
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED original mesh + true RealityKit occlusion shader + tap-move action:',f)
+              print('PASSED original UV-preserved mesh + depth occlusion + right-only keyframe clip:',f)
           PY
       - name: Commit static USDZ assets
         run: |
