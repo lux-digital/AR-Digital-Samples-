@@ -183,8 +183,8 @@ def main():
         assert 'uniform token info:id = "TapGesture"' in usda
         assert 'uniform token type = "serial"' in usda
         assert 'uniform token type = "absolute"' not in usda
-        assert 'rel affectedObjects = [<{B}/Masks/Right>]' in usda
-        assert 'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
+        assert f'rel affectedObjects = [<{B}/Masks/Right>]' in usda
+        assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
         print("BUILT",fn,"size",fn.stat().st_size,"right",x)
