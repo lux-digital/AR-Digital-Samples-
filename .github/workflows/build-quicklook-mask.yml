@@ -52,33 +52,32 @@ jobs:
               for side, delta in expected.items():
                   mask=stage.GetPrimAtPath('/LUXRealLap/Masks/'+side)
                   button=stage.GetPrimAtPath('/LUXRealLap/EdgeControls/'+side)
+                  base=stage.GetPrimAtPath(str(button.GetPath())+'/Base')
+                  glyph_a=stage.GetPrimAtPath(str(button.GetPath())+'/GlyphA')
+                  glyph_b=stage.GetPrimAtPath(str(button.GetPath())+'/GlyphB')
                   target=stage.GetPrimAtPath('/LUXRealLap/ResizeDeltas/'+side)
                   assert mask.IsValid() and button.IsValid() and target.IsValid()
+                  assert base.IsValid() and base.GetTypeName()=='Sphere'
+                  assert glyph_a.IsValid() and glyph_b.IsValid()
                   assert mask.GetAttribute('xformOp:translate').GetTimeSamples()==[]
                   assert button.GetAttribute('xformOp:translate').GetTimeSamples()==[]
+                  assert abs(button.GetAttribute('xformOp:translate').Get()[1]-.38)<1e-6
                   got=target.GetAttribute('xformOp:translate').Get()
                   assert all(abs(got[i]-delta[i])<1e-6 for i in range(3))
                   behavior='/LUXRealLap/TapResize'+side
                   trigger=stage.GetPrimAtPath(behavior+'/Tap')
                   action=stage.GetPrimAtPath(behavior+'/Resize')
                   assert trigger.GetAttribute('info:id').Get() == 'TapGesture'
-                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [button.GetPath()]
+                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [base.GetPath(),glyph_a.GetPath(),glyph_b.GetPath()]
                   assert action.GetAttribute('info:id').Get() == 'Transform'
                   assert action.GetAttribute('type').Get() == 'relative'
                   assert action.GetRelationship('xformTarget').GetTargets() == [target.GetPath()]
                   assert action.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath(),button.GetPath()]
-              tap_proof=stage.GetPrimAtPath('/LUXRealLap/TapProof/TouchCube')
-              proof_trigger=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Tap')
-              proof_action=stage.GetPrimAtPath('/LUXRealLap/TapProofBehavior/Bounce')
-              assert tap_proof.IsValid() and proof_trigger.IsValid() and proof_action.IsValid()
-              assert proof_trigger.GetAttribute('info:id').Get() == 'TapGesture'
-              assert proof_trigger.GetRelationship('affectedObjects').GetTargets() == [tap_proof.GetPath()]
-              assert proof_action.GetAttribute('info:id').Get() == 'Emphasize'
-              assert proof_action.GetRelationship('affectedObjects').GetTargets() == [tap_proof.GetPath()]
+              assert not stage.GetPrimAtPath('/LUXRealLap/TapProof').IsValid()
               assert stage.GetPrimAtPath('/TapResizeRight').IsValid() is False
               assert not stage.GetPrimAtPath('/LUXRealLap').GetAttribute('xformOp:translate')
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED tappable relative TransformActions move mask + button only; anchor/model stay static:',f)
+              print('PASSED boss demo: thin 1-inch trims + polished handles + tap resize + anchored model:',f)
           PY
       - name: Commit static USDZ assets
         run: |
