@@ -3,7 +3,6 @@ on:
   push:
     branches:
       - main
-      - quicklook-true-occlusion-shader-20261130
     paths:
       - 'tools/build_quicklook_mask.py'
       - '.github/workflows/build-quicklook-mask.yml'
