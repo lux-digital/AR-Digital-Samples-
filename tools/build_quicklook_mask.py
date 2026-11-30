@@ -80,11 +80,15 @@ def realitykit_occlusion_mat(name="Mask"):
 }}
 '''
 
-def mask_xform(name,slab,trim=None,offset=0.0,button=None):
+def mask_xform(name,slab,trim=None,offset=0.0,button=None,keyframed=False):
+    # Prebaked local animation eliminates xformTarget world-space lookup.
+    # Only the right mask is animated; the full LUX geometry never changes.
+    samples = (f'    double3 xformOp:translate.timeSamples = {{1: {triple((offset,0,0))}, '
+               f'19: {triple((offset+SHIFT,0,0))}}}\n') if keyframed else ''
     group=f'''def Xform "{name}"
 {{
     double3 xformOp:translate = {triple((offset,0,0))}
-    uniform token[] xformOpOrder = ["xformOp:translate"]
+{samples}    uniform token[] xformOpOrder = ["xformOp:translate"]
 '''
     group+=slab
     if trim:group+=trim
@@ -99,6 +103,10 @@ def scene_usd(original,visible_right):
  defaultPrim = "LUXRealLap"
  metersPerUnit = 1
  upAxis = "Y"
+ startTimeCode = 1
+ endTimeCode = 19
+ timeCodesPerSecond = 30
+ autoPlay = false
 )
 def Xform "LUXRealLap" (
  prepend apiSchemas = ["Preliminary_AnchoringAPI"]
@@ -122,32 +130,22 @@ def Xform "LUXRealLap" (
     a+=mask_xform("Left",slab_mesh("Matte",-6.0,-.8,-3.1,3.1))
     a+=mask_xform("Upper",slab_mesh("Matte",-6,6,.55,3.1))
     a+=mask_xform("Lower",slab_mesh("Matte",-6,6,-3.1,-.55))
-    # Right is a moving parent with depth-only mask, trim
-    # and a physical button. The animation only translates this mask, not the GLB.
-    # Local coords are authored relative to the CURRENT right-edge position.
-    # TransformAction target will add +0.60 metres in model X.
+    # One animated right-edge group, containing its mask, trim and touch target.
+    # The keyframes change only the LOCAL X of this group, never the anchor or
+    # original Heartwood model. Using keyframes avoids the previous scene-space
+    # TransformAction that made the AR object jump toward the camera.
     right=slab_mesh("Matte",0,6.3,-3.1,3.1)
     trim=slab_mesh("EdgeTrim",-.025,.0,-.55,.55,.69,"Trim")
     button=cube("Handle",(-.11,.47,0),(.26,.13,.28),(.99,.97,.9))
-    a+=mask_xform("Right",right,trim,offset=x,button=button)
+    a+=mask_xform("Right",right,trim,offset=x,button=button,keyframed=True)
     a+='}\n'
-    a+=f'''def Xform "Targets"
- {{
-   def Xform "NextRight"
-   {{
-     double3 xformOp:translate = {triple((x+SHIFT,0,0))}
-     uniform token[] xformOpOrder = ["xformOp:translate"]
-   }}
- }}
-'''
     # Close the default prim first: Apple's official tap example declares
     # Preliminary_Behavior at the USD scene ROOT, not inside the model prim.
     a += '}\n'
-    # A tap on the physical cube runs one isolated TransformAction on the
-    # right mask subtree only. The previous "type = absolute" value was invalid:
-    # Apple defines action type as the execution order (serial or parallel).
-    # The target prim has only a local translation along x and MUST NOT
-    # contain a scale/rotation, nor touch the model or the other three masks.
+    # A short tap starts the RIGHT GROUP's own baked local translation clip.
+    # Do not use TransformAction/xformTarget: on device it jumped the whole
+    # Quick Look asset toward the camera. A long press is also Quick Look's
+    # built-in move-object gesture and should NOT be used as an edge drag.
     a+=f'''def Preliminary_Behavior "TapMoveRightMask"
  {{
    rel triggers = [<Tap>]
@@ -159,12 +157,11 @@ def Xform "LUXRealLap" (
    }}
    def Preliminary_Action "Move"
    {{
-      uniform token info:id = "Transform"
-      uniform token type = "serial"
+      uniform token info:id = "StartAnimation"
       rel affectedObjects = [<{B}/Masks/Right>]
-      rel xformTarget = [<{B}/Targets/NextRight>]
+      double start = 0
       double duration = 0.6
-      uniform token easeType = "inout"
+      double animationSpeed = 1
    }}
  }}
 '''
@@ -179,10 +176,11 @@ def main():
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-        assert 'uniform token info:id = "Transform"' in usda
+        assert 'uniform token info:id = "StartAnimation"' in usda
+        assert 'double3 xformOp:translate.timeSamples' in usda
+        assert 'xformTarget' not in usda
         assert 'uniform token info:id = "TapGesture"' in usda
-        assert 'uniform token type = "serial"' in usda
-        assert 'uniform token type = "absolute"' not in usda
+        assert 'autoPlay = false' in usda
         assert f'rel affectedObjects = [<{B}/Masks/Right>]' in usda
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
