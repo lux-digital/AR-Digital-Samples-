@@ -150,23 +150,13 @@ def Xform "LUXRealLap" (
     a+=f'''def Preliminary_Behavior "TapMoveRightMask"
  {{
    rel triggers = [<Tap>]
-   rel actions = [<Entry>]
-   def Preliminary_Trigger "Tap" (
-      inherits = </TapGestureTrigger>
-   )
+   rel actions = [<Move>]
+   def Preliminary_Trigger "Tap"
    {{
+      uniform token info:id = "TapGesture"
       rel affectedObjects = [<{B}/Masks/Right/Handle>]
    }}
-   def Preliminary_Action "Entry" (
-      inherits = </GroupAction>
-   )
-   {{
-      uniform token type = "parallel"
-      rel actions = [<Move>, <ButtonFeedback>]
-   }}
-   def Preliminary_Action "Move" (
-      inherits = </TransformAction>
-   )
+   def Preliminary_Action "Move"
    {{
       uniform token info:id = "Transform"
       uniform token type = "absolute"
@@ -174,15 +164,6 @@ def Xform "LUXRealLap" (
       rel xformTarget = [<{B}/Targets/NextRight>]
       double duration = 0.8
       uniform token easeType = "inout"
-   }}
-   def Preliminary_Action "ButtonFeedback" (
-      inherits = </EmphasizeAction>
-   )
-   {{
-      uniform token info:id = "Emphasize"
-      rel affectedObjects = [<{B}/Masks/Right/Handle>]
-      uniform token motionType = "flip"
-      double duration = 0.5
    }}
  }}
 '''
@@ -198,6 +179,7 @@ def main():
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
         assert 'uniform token info:id = "Transform"' in usda
+        assert 'uniform token info:id = "TapGesture"' in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
         pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
         print("BUILT",fn,"size",fn.stat().st_size,"right",x)
