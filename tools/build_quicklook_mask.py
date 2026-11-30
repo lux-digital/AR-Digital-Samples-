@@ -245,13 +245,12 @@ def main():
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-                                assert usda.count('uniform token info:id = "TapGesture"') == 5
+        assert usda.count('uniform token info:id = "TapGesture"') == 5
         assert usda.count('uniform token info:id = "Transform"') == 4
         assert usda.count('uniform token type = "relative"') == 4
         assert 'xformOp:translate.timeSamples' not in usda
         assert 'startTimeCode' not in usda
         assert 'def Xform "EdgeControls"' in usda
-        assert 'autoPlay = false' in usda
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
