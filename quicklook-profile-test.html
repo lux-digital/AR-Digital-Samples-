@@ -25,11 +25,11 @@ small.note{display:block;color:#b8c4b9;margin-top:17px;font-size:11px;line-heigh
 hr{border:0;border-top:1px solid #364038;margin:22px 0}
 </style></head><body><main>
 <header><img src="./LUX%20Logo%20white.png" alt="LUX"><small>QUICK LOOK · REAL OCCLUSION MATERIAL</small></header>
-<h1>Four real AR controls.<br>Same stable tracking.</h1>
-<p>The <strong>entire original LUX V-Groove/Lap GLB</strong> remains fixed. Four independent invisible occlusion masks can expand outwards. This is an on-model tap-control experiment, preserving the tracking and shader that worked in the previous test.</p>
+<h1>Tap to resize.<br>No timeline workaround.</h1>
+<p>The <strong>entire original LUX V-Groove/Lap GLB</strong> remains fixed. Four independent invisible occlusion masks are now driven directly by Quick Look Transform actions. Each tap moves only that boundary and its control, preserving the tracking and shader that already work.</p>
 <div class="sample"></div>
 <small class="caption">Original Heartwood texture and full original geometry.</small>
-<div class="step"><strong>Step 1: tap the bright green cube near the centre of the wall panel.</strong> It should bounce without moving the wall. This checks the tap trigger independently of resizing.<br><br><strong>Step 2: tap each white button once.</strong> These buttons now sit independently in front of the moving masks. They should bounce first and then move the matching boundary. Do not hold/drag. Scrubbing the native timeline confirms only that the geometry animation works, not that tapping works.</div>
+<div class="step"><strong>This is now a real resize-control test.</strong> Tap any white edge button once. That edge and its button should move outward smoothly. Tap it repeatedly and it should continue stepping outward. Horizontal taps move 25 cm per press; vertical taps move 15 cm. The LUX panel anchor must remain fixed. The green cube remains only as the already-proven tap reference.</div>
 <label>Optional webpage presets (these reopen AR; they are not AR overlay buttons)</label>
 <div id="choices" role="group" aria-label="Preview different reveal positions">
 <button data-step="0" aria-pressed="true">START<br>0 cm</button>
@@ -40,11 +40,11 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   <button id="shrink" type="button" style="min-height:49px;background:#333f37;color:#fff;border:1px solid #67816e;border-radius:10px;font-weight:800">− 60 CM</button>
   <button id="expand" type="button" style="min-height:49px;background:#b51e35;color:#fff;border:1px solid #d55666;border-radius:10px;font-weight:800">+ 60 CM</button>
 </div>
-<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=static-buttons-bounce-first-20261130b"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
+<a id="ar" class="ar" rel="ar" href="./quicklook/lux-mask-test-0.usdz?v=relative-transform-resize-20261130"><img src="./ICONS/EXPAND.png" alt="Open mask movement test in AR"></a>
 <p id="status" role="status">Ready for the initial mask position.</p>
-<small class="note">The four white 3D handles are part of the USDZ and remain inside Apple Quick Look. The controls on this webpage only select the starting right-edge preset before reopening AR. Apple Quick Look may ignore custom tap actions even when timeline scrubbing works; this test isolates that difference.</small>
+<small class="note">The four white controls are part of the USDZ and run inside Apple Quick Look. This version does not rely on the native animation timeline for resizing.</small>
 <hr>
-<p style="font-size:11px">The green cube was confirmed working. Please report: <strong>Do the four white buttons bounce now?</strong> And does any corresponding edge expand? Timeline movement by itself does not count as a button working.</p>
+<p style="font-size:11px">Please test the actual result now: <strong>does tapping a white button move that edge outward?</strong> Try the same button two or three times to see whether it steps repeatedly. Also confirm the panel itself stays anchored.</p>
 </main>
 <script>
 (() => {
@@ -55,7 +55,7 @@ hr{border:0;border-top:1px solid #364038;margin:22px 0}
   function select(n){
     value=Math.max(0,Math.min(2,n));
     for(const button of buttons)button.setAttribute('aria-pressed',String(Number(button.dataset.step)===value));
-    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=static-buttons-bounce-first-20261130b';
+    ar.href='./quicklook/lux-mask-test-'+value+'.usdz?v=relative-transform-resize-20261130';
     status.textContent='Webpage preset: right edge '+(value*60)+' cm beyond start. Tap OPEN AR to see it.';
   }
   buttons.forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.step))));
