@@ -156,7 +156,33 @@ def Xform "LUXRealLap" (
         (0, 0, -.55), 2, -.30
     )
     a += '}\n' # Masks
-    a += '}\n' # LUXRealLap; behaviors are scene-root prims
+    # Keep all interactive behaviors INSIDE the USDZ default prim. Previous
+    # builds placed them beside the default prim and could load the animations
+    # while failing to register ANY Quick Look tap behavior.
+    a += 'def Xform "TapProof" {\n'
+    a += cube("TouchCube", (0, .85, .19), (.29, .15, .29), (.12, .95, .22))
+    a += '}\n'
+    # Unambiguous tap-only verification: one large, unobstructed green cube
+    # bounces on tap independently of the four masked animations.
+    a += f'''def Preliminary_Behavior "TapProofBehavior"
+{{
+    rel triggers = [<Tap>]
+    rel actions = [<Bounce>]
+    def Preliminary_Trigger "Tap"
+    {{
+        uniform token info:id = "TapGesture"
+        rel affectedObjects = [<{B}/TapProof/TouchCube>]
+    }}
+    def Preliminary_Action "Bounce"
+    {{
+        uniform token info:id = "Emphasize"
+        uniform token motionType = "bounce"
+        uniform token style = "basic"
+        uniform double duration = 0.35
+        rel affectedObjects = [<{B}/TapProof/TouchCube>]
+    }}
+}}
+'''
     # A separate Apple TapGestureTrigger / StartAnimationAction for each edge.
     # Emphasize gives observable button feedback when taps register, independent
     # of whether the mask animation plays in Quick Look on this device.
@@ -187,6 +213,7 @@ def Xform "LUXRealLap" (
     }}
 }}
 '''
+    a += '}\n' # close LUXRealLap AFTER all nested behaviors
     return a
 
 def main():
