@@ -18,7 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "quicklook"
 WOOD = (ROOT / "Textures/Heartwood/LAP HEARTWOOD.jpg").read_bytes()
 TRIM = (ROOT / "Textures/Heartwood/TRIM HEARTWOOD.jpg").read_bytes()
+PROFILE_BTN = (ROOT / "ICONS/profile BTN.png").read_bytes()
+PROFILE_ICON = (ROOT / "ICONS/profile icon.png").read_bytes()
+PROFILE_SELECTED = (ROOT / "ICONS/profile selected.png").read_bytes()
 assert WOOD[:2] == TRIM[:2] == b"\xff\xd8"
+assert PROFILE_BTN[:8] == PROFILE_ICON[:8] == PROFILE_SELECTED[:8] == b"\x89PNG\r\n\x1a\n"
 # Existing exporter methods refer to B='/LUXRealLap', reuse the same name.
 B = "/LUXRealLap"
 START_WIDTH = (0.80,1.40,2.00)
@@ -63,6 +67,55 @@ def plain_mat(name,rgb,opacity=1.0):
 }}
 '''
 
+def ui_material(name,png):
+    return f'''def Material "{name}"
+{{
+    token outputs:surface.connect = <{B}/Materials/{name}/PBR.outputs:surface>
+    def Shader "PBR"
+    {{
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor.connect = <{B}/Materials/{name}/Texture.outputs:rgb>
+        color3f inputs:emissiveColor.connect = <{B}/Materials/{name}/Texture.outputs:rgb>
+        float inputs:opacity.connect = <{B}/Materials/{name}/Texture.outputs:a>
+        float inputs:opacityThreshold = 0.01
+        float inputs:roughness = 1
+        token outputs:surface
+    }}
+    def Shader "Texture"
+    {{
+        uniform token info:id = "UsdUVTexture"
+        asset inputs:file = @{png}@
+        token inputs:sourceColorSpace = "sRGB"
+        float2 inputs:st.connect = <{B}/Materials/{name}/ST.outputs:result>
+        float3 outputs:rgb
+        float outputs:a
+    }}
+    def Shader "ST"
+    {{
+        uniform token info:id = "UsdPrimvarReader_float2"
+        token inputs:varname = "st"
+        float2 outputs:result
+    }}
+}}
+'''
+
+def ui_plane(name,width,height,material_name):
+    x=width/2; z=height/2
+    pts=[(-x,0,-z),(x,0,-z),(x,0,z),(-x,0,z)]
+    return f'''def Mesh "{name}"
+{{
+    uniform token subdivisionScheme = "none"
+    uniform bool doubleSided = true
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0,1,2,3]
+    point3f[] points = [{", ".join(triple(q) for q in pts)}]
+    texCoord2f[] primvars:st = [(0,0),(1,0),(1,1),(0,1)] (
+        interpolation = "vertex"
+    )
+    rel material:binding = <{B}/Materials/{material_name}>
+}}
+'''
+
 def triangle_glyph(name, points):
     """Small white double-triangle glyph matching the original web resize control."""
     pts=", ".join(triple(p) for p in points)
@@ -95,6 +148,13 @@ def resize_control(side,pos):
         double3 xformOp:scale = (0.082, 0.026, 0.082)
         uniform token[] xformOpOrder = ["xformOp:scale"]
         rel material:binding = <{B}/Materials/HandleBase>
+    }}
+    def Sphere "HitArea"
+    {{
+        double radius = 1
+        double3 xformOp:scale = (0.17, 0.038, 0.17)
+        uniform token[] xformOpOrder = ["xformOp:scale"]
+        rel material:binding = <{B}/Materials/HitProxy>
     }}
     def Xform "Glyphs"
     {{
@@ -154,6 +214,10 @@ def Xform "LUXRealLap" (
 {realitykit_occlusion_mat()}
 {plain_mat("HandleBase",(.055,.055,.055))}
 {plain_mat("HandleGlyph",(.98,.98,.98))}
+{plain_mat("HitProxy",(.0,.0,.0),0.001)}
+{ui_material("ProfileButton","profile-btn.png")}
+{ui_material("ProfileIcon","profile-icon.png")}
+{ui_material("ProfileSelected","profile-selected.png")}
  }}
  def Xform "OriginalProduct" {{
  {mesh}
@@ -200,6 +264,50 @@ def Xform "LUXRealLap" (
     ):
         a += resize_control(side,pos)
     a += '}\n'
+    # First recreated Aero-style in-world UI: original PROFILE PNG plus a
+    # selected profile item that scales up from almost zero when PROFILE taps.
+    a += '''def Xform "Interface"
+{
+    def Xform "ProfileButton"
+    {
+        double3 xformOp:translate = (0.48, 0.065, -0.78)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+'''
+    a += ui_plane("Artwork",.43,.13,"ProfileButton")
+    a += '''        def Cube "HitArea"
+        {
+            double size = 1
+            double3 xformOp:scale = (0.49, 0.025, 0.19)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+            rel material:binding = <''' + B + '''/Materials/HitProxy>
+        }
+    }
+    def Xform "ProfileMenu"
+    {
+        double3 xformOp:translate = (0.48, 0.07, -1.00)
+        double3 xformOp:scale = (0.001, 0.001, 0.001)
+        uniform token[] xformOpOrder = ["xformOp:translate","xformOp:scale"]
+'''
+    a += ui_plane("SelectedRing",.25,.25,"ProfileSelected")
+    a += '''        def Xform "IconOffset"
+        {
+            double3 xformOp:translate = (0, 0.003, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+'''
+    a += ui_plane("Icon",.17,.17,"ProfileIcon")
+    a += '''        }
+    }
+}
+def Xform "InterfaceTargets"
+{
+    def Xform "ProfileMenuOpen"
+    {
+        double3 xformOp:translate = (0.48, 0.07, -1.00)
+        double3 xformOp:scale = (1, 1, 1)
+        uniform token[] xformOpOrder = ["xformOp:translate","xformOp:scale"]
+    }
+}
+'''
     # Relative transform targets: each tap shifts one edge and its visible
     # control together. These are pure local deltas, never world/anchor poses.
     a += '''def Xform "ResizeDeltas"
@@ -239,7 +347,7 @@ def Xform "LUXRealLap" (
     def Preliminary_Trigger "Tap"
     {{
         uniform token info:id = "TapGesture"
-        rel affectedObjects = [<{B}/EdgeControls/{side}/Base>, <{B}/EdgeControls/{side}/Glyphs/GlyphA>, <{B}/EdgeControls/{side}/Glyphs/GlyphB>]
+        rel affectedObjects = [<{B}/EdgeControls/{side}/HitArea>, <{B}/EdgeControls/{side}/Base>, <{B}/EdgeControls/{side}/Glyphs/GlyphA>, <{B}/EdgeControls/{side}/Glyphs/GlyphB>]
     }}
     def Preliminary_Action "Resize"
     {{
@@ -252,6 +360,26 @@ def Xform "LUXRealLap" (
     }}
 }}
 '''
+    a += f'''def Preliminary_Behavior "OpenProfileMenu"
+{{
+    rel triggers = [<Tap>]
+    rel actions = [<Open>]
+    def Preliminary_Trigger "Tap"
+    {{
+        uniform token info:id = "TapGesture"
+        rel affectedObjects = [<{B}/Interface/ProfileButton/HitArea>, <{B}/Interface/ProfileButton/Artwork>]
+    }}
+    def Preliminary_Action "Open"
+    {{
+        uniform token info:id = "Transform"
+        rel affectedObjects = [<{B}/Interface/ProfileMenu>]
+        rel xformTarget = [<{B}/InterfaceTargets/ProfileMenuOpen>]
+        uniform token type = "absolute"
+        uniform double duration = 0.48
+        uniform token easeType = "inout"
+    }}
+}}
+'''
     a += '}\n' # close LUXRealLap AFTER all nested behaviors
     return a
 
@@ -259,14 +387,17 @@ def main():
     original=load_original()
     for i,x in enumerate(START_WIDTH):
         usda=scene_usd(original,x)
-        assert usda.count("def Mesh")==9 # original mesh + 8 glyph triangles
+        assert usda.count("def Mesh")==12 # original + 8 handle glyphs + 3 PNG UI planes
         assert usda.count("def Cube")>=8
         assert 'ND_realitykit_occlusion_surfaceshader' in usda
         assert 'token outputs:mtlx:surface.connect' in usda
         assert 'plain_mat("Mask"' not in usda
-        assert usda.count('uniform token info:id = "TapGesture"') == 4
-        assert usda.count('uniform token info:id = "Transform"') == 4
+        assert usda.count('uniform token info:id = "TapGesture"') == 5
+        assert usda.count('uniform token info:id = "Transform"') == 5
         assert usda.count('uniform token type = "relative"') == 4
+        assert usda.count('uniform token type = "absolute"') == 1
+        assert 'OpenProfileMenu' in usda
+        assert 'ProfileMenuOpen' in usda
         assert 'xformOp:translate.timeSamples' not in usda
         assert 'startTimeCode' not in usda
         assert 'def Xform "EdgeControls"' in usda
@@ -279,7 +410,9 @@ def main():
         assert all(f'rel affectedObjects = [<{B}/Masks/{side}>, <{B}/EdgeControls/{side}>]' in usda for side in ('Left','Right','Upper','Lower'))
         assert f'rel affectedObjects = [<{B}/OriginalProduct>' not in usda
         fn=OUT/f"lux-mask-test-{i}.usdz"
-        pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM)])
+        pack_usdz(fn,[("scene.usda",usda.encode("utf-8")),("wood.jpg",WOOD),("trim.jpg",TRIM),
+                      ("profile-btn.png",PROFILE_BTN),("profile-icon.png",PROFILE_ICON),
+                      ("profile-selected.png",PROFILE_SELECTED)])
         print("BUILT",fn,"size",fn.stat().st_size,"right",x)
 if __name__=="__main__":
     main()
