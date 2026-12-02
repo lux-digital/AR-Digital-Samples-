@@ -9,6 +9,9 @@ on:
       - 'Profiles/V-GRROOVE_LAP.glb'
       - 'Textures/Heartwood/LAP HEARTWOOD.jpg'
       - 'Textures/Heartwood/TRIM HEARTWOOD.jpg'
+      - 'ICONS/profile BTN.png'
+      - 'ICONS/profile icon.png'
+      - 'ICONS/profile selected.png'
   workflow_dispatch:
 concurrency:
   group: quicklook-mask-build-${{ github.ref }}-resize-v2
@@ -53,12 +56,16 @@ jobs:
                   mask=stage.GetPrimAtPath('/LUXRealLap/Masks/'+side)
                   button=stage.GetPrimAtPath('/LUXRealLap/EdgeControls/'+side)
                   base=stage.GetPrimAtPath(str(button.GetPath())+'/Base')
+                  hit=stage.GetPrimAtPath(str(button.GetPath())+'/HitArea')
                   glyphs=stage.GetPrimAtPath(str(button.GetPath())+'/Glyphs')
                   glyph_a=stage.GetPrimAtPath(str(glyphs.GetPath())+'/GlyphA')
                   glyph_b=stage.GetPrimAtPath(str(glyphs.GetPath())+'/GlyphB')
                   target=stage.GetPrimAtPath('/LUXRealLap/ResizeDeltas/'+side)
                   assert mask.IsValid() and button.IsValid() and target.IsValid()
                   assert base.IsValid() and base.GetTypeName()=='Sphere'
+                  assert hit.IsValid() and hit.GetTypeName()=='Sphere'
+                  hit_scale=hit.GetAttribute('xformOp:scale').Get()
+                  assert hit_scale[0]>.16 and hit_scale[2]>.16
                   assert glyphs.IsValid() and glyph_a.IsValid() and glyph_b.IsValid()
                   expected_rotation=90.0 if side in ('Upper','Lower') else 0.0
                   assert abs(glyphs.GetAttribute('xformOp:rotateY').Get()-expected_rotation)<1e-6
@@ -75,16 +82,30 @@ jobs:
                   trigger=stage.GetPrimAtPath(behavior+'/Tap')
                   action=stage.GetPrimAtPath(behavior+'/Resize')
                   assert trigger.GetAttribute('info:id').Get() == 'TapGesture'
-                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [base.GetPath(),glyph_a.GetPath(),glyph_b.GetPath()]
+                  assert trigger.GetRelationship('affectedObjects').GetTargets() == [hit.GetPath(),base.GetPath(),glyph_a.GetPath(),glyph_b.GetPath()]
                   assert action.GetAttribute('info:id').Get() == 'Transform'
                   assert action.GetAttribute('type').Get() == 'relative'
                   assert action.GetRelationship('xformTarget').GetTargets() == [target.GetPath()]
                   assert action.GetRelationship('affectedObjects').GetTargets() == [mask.GetPath(),button.GetPath()]
+              profile_art=stage.GetPrimAtPath('/LUXRealLap/Interface/ProfileButton/Artwork')
+              profile_hit=stage.GetPrimAtPath('/LUXRealLap/Interface/ProfileButton/HitArea')
+              profile_menu=stage.GetPrimAtPath('/LUXRealLap/Interface/ProfileMenu')
+              profile_target=stage.GetPrimAtPath('/LUXRealLap/InterfaceTargets/ProfileMenuOpen')
+              assert all(p.IsValid() for p in (profile_art,profile_hit,profile_menu,profile_target))
+              assert profile_menu.GetAttribute('xformOp:scale').Get()[0] < .01
+              assert profile_target.GetAttribute('xformOp:scale').Get() == (1,1,1)
+              open_trigger=stage.GetPrimAtPath('/LUXRealLap/OpenProfileMenu/Tap')
+              open_action=stage.GetPrimAtPath('/LUXRealLap/OpenProfileMenu/Open')
+              assert open_trigger.GetAttribute('info:id').Get()=='TapGesture'
+              assert open_action.GetAttribute('info:id').Get()=='Transform'
+              assert open_action.GetAttribute('type').Get()=='absolute'
+              assert open_action.GetRelationship('affectedObjects').GetTargets()==[profile_menu.GetPath()]
+              assert open_action.GetRelationship('xformTarget').GetTargets()==[profile_target.GetPath()]
               assert not stage.GetPrimAtPath('/LUXRealLap/TapProof').IsValid()
               assert stage.GetPrimAtPath('/TapResizeRight').IsValid() is False
               assert not stage.GetPrimAtPath('/LUXRealLap').GetAttribute('xformOp:translate')
               with zipfile.ZipFile(f) as z:assert z.testzip() is None
-              print('PASSED edge-aligned handles + vertical glyph rotation + shallow masks + tap resize:',f)
+              print('PASSED large invisible hit zones + original PROFILE PNG + animated in-world menu:',f)
           PY
       - name: Commit static USDZ assets
         run: |
